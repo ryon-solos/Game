@@ -48,13 +48,19 @@ function ik(root, tip, l1, l2, pole, out) {
 const wrap = (a) => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
 
 export class MonsterView {
-  constructor(scene, T) {
+  // epic: a wet, glossy hide (clear-coat over the skin, a sheen of slime) instead of plain skin
+  constructor(scene, T, epic = false) {
     this.scene = scene;
     const g = this.group = new THREE.Group(); scene.add(g);
     // wet hide with veins that glow in time with its heart
-    const skin = this.skin = new THREE.MeshStandardMaterial({ map: T && T.flesh, bumpMap: T && T.flesh, bumpScale: 3.5, color: 0x70666a, roughness: 0.26, metalness: 0.12, emissiveMap: T && T.veins, emissive: 0xff2a10, emissiveIntensity: 0.6 });
+    const skinP = { map: T && T.flesh, bumpMap: T && T.flesh, bumpScale: 3.5, color: 0x70666a, roughness: 0.26, metalness: 0.12, emissiveMap: T && T.veins, emissive: 0xff2a10, emissiveIntensity: 0.6 };
+    const skin = this.skin = epic
+      ? new THREE.MeshPhysicalMaterial(Object.assign(skinP, { roughness: 0.55, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.45, sheen: 0.9, sheenColor: new THREE.Color(0x7a3030), sheenRoughness: 0.5, emissiveIntensity: 0.75 }))
+      : new THREE.MeshStandardMaterial(skinP);
     const bone = new THREE.MeshStandardMaterial({ color: 0xa9a48e, roughness: 0.5 });
-    const skullM = new THREE.MeshStandardMaterial({ color: 0xcbc4ae, roughness: 0.55, emissive: 0x1c1810, bumpMap: T && T.flesh, bumpScale: 1.2 });
+    const skullM = epic   // Epic: old, stained bone with deep pitting, not a pale blob
+      ? new THREE.MeshStandardMaterial({ color: 0xa3977f, roughness: 0.78, emissive: 0x120e08, bumpMap: T && T.flesh, bumpScale: 2.6 })
+      : new THREE.MeshStandardMaterial({ color: 0xcbc4ae, roughness: 0.55, emissive: 0x1c1810, bumpMap: T && T.flesh, bumpScale: 1.2 });
     const dark = new THREE.MeshBasicMaterial({ color: 0x020202 });
     const gum = new THREE.MeshStandardMaterial({ color: 0x5a0e0c, roughness: 0.2 });
     this.eyeMat = new THREE.MeshBasicMaterial({ color: 0xfff0c0 });
@@ -149,7 +155,13 @@ export class MonsterView {
     this.mouthLight = new THREE.PointLight(0xff2008, 0, 14, 1.6); this.mouthLight.position.set(0.9, -0.2, 0); roll.add(this.mouthLight);
 
     // ---- legs
-    const cyl = new THREE.CylinderGeometry(1, 0.7, 1, 10), cyl2 = new THREE.CylinderGeometry(0.75, 0.5, 1, 10);
+    // Epic: limbs with a muscle's shape (a swell near the root, a thin wrist, a knot of knuckle at the far end)
+    // instead of straight tubes. Profiles run from the root (-0.5) to the far end (+0.5) of a unit segment.
+    const lathe = (pts) => new THREE.LatheGeometry(pts.map(([y, r]) => new THREE.Vector2(r, y)), 14);
+    const cyl = epic ? lathe([[-0.5, 0.5], [-0.46, 0.7], [-0.38, 0.92], [-0.26, 1.08], [-0.12, 1.13], [0.02, 1.0], [0.16, 0.82], [0.28, 0.7], [0.37, 0.64], [0.43, 0.76], [0.47, 0.8], [0.5, 0.55]])
+      : new THREE.CylinderGeometry(1, 0.7, 1, 10);
+    const cyl2 = epic ? lathe([[-0.5, 0.42], [-0.44, 0.62], [-0.34, 0.76], [-0.2, 0.8], [-0.04, 0.7], [0.14, 0.58], [0.3, 0.5], [0.4, 0.48], [0.45, 0.58], [0.48, 0.6], [0.5, 0.4]])
+      : new THREE.CylinderGeometry(0.75, 0.5, 1, 10);
     const joint = new THREE.SphereGeometry(1, 10, 8);
     this.legs = [1, -1].map((side) => {
       const foot = new THREE.Group(); g.add(foot);
@@ -260,7 +272,7 @@ export class MonsterView {
     this.maw.scale.y = 0.3 + this.jawOpen * 0.9;
     this.tongue.scale.setScalar(0.25 + Math.max(0, this.jawOpen - 0.3) * 1.1);
     this.tongue.rotation.set(0, Math.sin(t * 9) * 0.5 * this.jawOpen, -0.5 + Math.sin(t * 7.3) * 0.4 * this.jawOpen);
-    this.mouthLight.intensity = (eat ? 5 : hunt || crawling ? 14 : peek ? 8 : 0) * (0.8 + 0.2 * Math.sin(t * 20));
+    this.mouthLight.intensity = (eat ? 9 : hunt || crawling ? 14 : peek ? 8 : 0) * (0.8 + 0.2 * Math.sin(t * 20));
     this.eyeMat.color.setHex(stunned ? (Math.sin(t * 25) > 0 ? 0x223040 : 0x050505) : hunt || eat || crawling ? 0xff2a18 : peek ? 0xffb040 : 0xfff0c0);
     // pupils slide round the sockets to keep the viewer in sight
     if (eye) {

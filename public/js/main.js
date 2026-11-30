@@ -6,6 +6,7 @@ import { Sound } from './audio.js';
 import { Avatar } from './avatar.js';
 import { Cheats } from './cheats.js';
 import { dailySeed } from '../shared/world.js';
+import { loadEpic, epicAssets } from './epic.js';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -150,8 +151,23 @@ function ensureGame() {
   window.__game = game;
   return game;
 }
+// Epic needs its models and textures before the street is built: fetch them once (progress on the loading
+// screen) and then carry on with `then`. Returns true when nothing has to wait.
+let epicLoad = null, epicFailed = false;
+function epicReady(then) {
+  if (settings.quality !== 'epic' || epicAssets() || epicFailed) return true;
+  const ld = $('loading'), sp = ld.querySelector('span'), say = (f) => { sp.textContent = `fetching the Epic models and textures… ${Math.round(f * 100)}%`; };
+  ld.classList.remove('gone'); say(0);
+  if (!epicLoad) {
+    epicLoad = loadEpic(say).catch((e) => { console.warn(e); epicFailed = true; error('The Epic models could not be loaded: Epic lighting without them.'); })
+      .finally(() => { ld.classList.add('gone'); sp.textContent = 'raising the street…'; epicLoad = null; });
+  }
+  epicLoad.then(then);
+  return false;
+}
 // the menus sit on top of the live street, with the thing walking it
 function backdrop() {
+  if (!epicReady(backdrop)) return;
   try { ensureGame().startAttract(lobby ? lobby.seed : dailySeed()); document.body.classList.add('menu'); } catch (e) { console.error('backdrop failed', e); }
 }
 
@@ -187,6 +203,9 @@ function leaveGame() {
 
 function startSolo() {
   sound.init(); fullscreen(true);
+  if (epicReady(beginSolo)) beginSolo();
+}
+function beginSolo() {
   mode = 'solo';
   if (net) net.close();
   ensureGame();
@@ -286,6 +305,7 @@ function bindSettings() {
     low: 'Low: for weak laptops. Flat surfaces, no reflections, plain shapes, small textures.',
     medium: 'Medium: normal-mapped surfaces, sharp moon shadows, bloom, anti-aliasing, reflections, one shadow-casting lamp near you.',
     high: 'High: ambient occlusion, large sharp textures, torch shadows, sharpening, the most rubble; supersamples when your card has room to spare.',
+    epic: 'Epic: real scanned furniture, lamps, cars and props and photographed surfaces (Poly Haven, about 25 MB to fetch once), light that hangs in the fog, a torch beam through the dust, rain and lightning. Needs a strong graphics card.',
   };
   const DYN = ' Every setting adjusts its render resolution on the fly to hold its frame rate (turn on Show FPS to see it).';
   const note = () => { $('qualityNote').textContent = NOTES[settings.quality] + DYN + (screen === 'game' && builtQuality !== settings.quality ? ' Applies when you return to the menu.' : ''); };

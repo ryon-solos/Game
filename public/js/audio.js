@@ -249,9 +249,41 @@ export class Sound {
 
   // ------------------------------------------------------------------ every frame
   // tension 0..1, monsterDist (m), charging: it is running at someone
+  // Epic weather. Rain: hiss on the street and patter on everything, a dull drumming behind the glass indoors.
+  setRain(on) { this.wantRain = !!on; }
+  rainTick(now) {
+    const c = this.ctx, L = this.listener;
+    if (this.wantRain && !this.rainG) {
+      const t = c.currentTime;
+      this.rainG = c.createGain(); this.rainG.gain.value = 0; this.rainG.connect(this.musG);
+      this.rainLP = c.createBiquadFilter(); this.rainLP.type = 'lowpass'; this.rainLP.frequency.value = 7000; this.rainLP.connect(this.rainG);
+      const hiss = this.src(this.pink, true), hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 700;
+      hiss.connect(hp); hp.connect(this.rainLP); hiss.start(t, rnd(0, 2));
+      // drops: crackle from white noise through a narrow band, gated by a fast random flutter
+      const drops = this.src(this.white, true), bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 3200; bp.Q.value = 0.8;
+      const dg = c.createGain(); dg.gain.value = 0.5; drops.connect(bp); bp.connect(dg); dg.connect(this.rainLP); drops.start(t, rnd(0, 2));
+      const rumble = this.src(this.brown, true), rl = c.createBiquadFilter(); rl.type = 'lowpass'; rl.frequency.value = 260; const rg = c.createGain(); rg.gain.value = 0.6;
+      rumble.connect(rl); rl.connect(rg); rg.connect(this.rainG); rumble.start(t, rnd(0, 2));
+    }
+    if (!this.rainG) return;
+    this.rainG.gain.setTargetAtTime(this.wantRain ? (L.indoors ? 0.07 : 0.13) : 0, now, 1.5);
+    this.rainLP.frequency.setTargetAtTime(L.indoors ? 900 : 7000, now, 0.5);
+  }
+  // thunder after a flash: the further the strike, the later and duller it comes
+  thunder(delay, v = 0.8) {
+    if (!this.ctx) return;
+    const c = this.ctx, t = c.currentTime + delay;
+    if (this.has('thunder')) { const g = c.createGain(); g.gain.value = v; g.connect(this.musG); g.connect(this.revOut); this.S('thunder', g, t, { rate: rnd(0.8, 0.95), lp: 1800 + 2500 / (1 + delay) }); return; }
+    const n = this.src(this.brown), f = c.createBiquadFilter(), g = c.createGain(), dur = rnd(4, 7);
+    f.type = 'lowpass'; f.frequency.setValueAtTime(900 / (1 + delay * 0.3), t); f.frequency.exponentialRampToValueAtTime(80, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * 0.6, t + 0.15); for (let k = 1; k < 5; k++) g.gain.linearRampToValueAtTime(rnd(0.15, 0.5) * v, t + k * dur / 6); g.gain.linearRampToValueAtTime(0, t + dur);
+    n.connect(f); f.connect(g); g.connect(this.musG); g.connect(this.revOut); n.start(t, rnd(0, 1)); n.stop(t + dur);
+  }
+
   update(dt, tension, monsterDist, charging) {
     if (!this.ctx) return;
     const c = this.ctx, now = c.currentTime, L = this.listener;
+    this.rainTick(now);
     // rises quickly, falls away over a few seconds: the music should not jump in and out as the monster turns or a
     // hand comes and goes
     this.tension += (tension - this.tension) * Math.min(1, dt * (tension > this.tension ? 1.2 : 0.22));

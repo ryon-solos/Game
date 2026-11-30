@@ -10,6 +10,68 @@ import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 
 export const FX_LAYER = 1;   // sprites, light shafts, decals: drawn, but left out of the occlusion pass
 
+// Epic: light hanging in the fog. For every nearby light the scattered light along each view ray is added in closed
+// form (inverse-square falloff integrated along the ray, up to the first surface the depth buffer shows), and the
+// torch's cone is ray-marched through slowly drifting dust. Drawn on the linear image, before tone mapping and bloom.
+export const VOL_LIGHTS = 8;
+const Volumetric = {
+  uniforms: {
+    tDiffuse: { value: null }, tDepth: { value: null }, projInv: { value: new THREE.Matrix4() }, camWorld: { value: new THREE.Matrix4() },
+    camPos: { value: new THREE.Vector3() }, time: { value: 0 }, scatter: { value: 1 }, fogB: { value: 0.085 },
+    lPos: { value: Array.from({ length: VOL_LIGHTS }, () => new THREE.Vector4()) }, lCol: { value: Array.from({ length: VOL_LIGHTS }, () => new THREE.Vector3()) },
+    tPos: { value: new THREE.Vector3() }, tDir: { value: new THREE.Vector3(0, 0, -1) }, tCol: { value: new THREE.Vector3() }, tCos: { value: new THREE.Vector2(0.8, 0.95) }, tRange: { value: 30 },
+    rain: { value: 0 },
+  },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: `
+    uniform sampler2D tDiffuse, tDepth; uniform mat4 projInv, camWorld; uniform vec3 camPos; uniform float time, scatter, fogB, tRange, rain;
+    uniform vec4 lPos[${VOL_LIGHTS}]; uniform vec3 lCol[${VOL_LIGHTS}];
+    uniform vec3 tPos, tDir, tCol; uniform vec2 tCos;
+    varying vec2 vUv;
+    float hash3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+    float noise(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(mix(hash3(i), hash3(i + vec3(1,0,0)), f.x), mix(hash3(i + vec3(0,1,0)), hash3(i + vec3(1,1,0)), f.x), f.y),
+                 mix(mix(hash3(i + vec3(0,0,1)), hash3(i + vec3(1,0,1)), f.x), mix(hash3(i + vec3(0,1,1)), hash3(i + vec3(1,1,1)), f.x), f.y), f.z); }
+    void main(){
+      vec4 base = texture2D(tDiffuse, vUv);
+      float d = texture2D(tDepth, vUv).x;
+      vec4 v = projInv * vec4(vUv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); v /= v.w;
+      vec3 wp = (camWorld * vec4(v.xyz, 1.0)).xyz, rd = wp - camPos;
+      float T = length(rd); rd /= max(T, 1e-4); T = d >= 0.99999 ? 90.0 : min(T, 90.0);
+      vec3 acc = vec3(0.0);
+      // lamps, candles, the thing's glow: closed-form in-scattering, denser low down where the fog lies
+      for (int i = 0; i < ${VOL_LIGHTS}; i++) {
+        vec4 L = lPos[i]; vec3 c = lCol[i];
+        if (dot(c, c) < 1e-6) continue;
+        vec3 op = L.xyz - camPos; float s0 = dot(op, rd); float h = max(length(op - rd * s0), 0.45);
+        float I = (atan((T - s0) / h) - atan(-s0 / h)) / h;
+        float win = clamp(1.0 - h / L.w, 0.0, 1.0); win *= win;
+        acc += c * I * win * exp(-max(L.y, 0.0) * fogB);
+      }
+      // the torch: a cone of light through dust that drifts
+      if (dot(tCol, tCol) > 1e-6) {
+        const int N = 20;
+        float len = min(T, tRange), stp = len / float(N);
+        float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + time * 7.13);
+        vec3 sum = vec3(0.0);
+        for (int k = 0; k < N; k++) {
+          float t = (float(k) + j) * stp; vec3 x = camPos + rd * t, q = x - tPos;
+          float dq = length(q), ca = dot(q, tDir) / max(dq, 1e-3);
+          float cone = smoothstep(tCos.x, tCos.y, ca);
+          if (cone <= 0.0) continue;
+          float dust = 0.35 + 0.9 * noise(x * 1.7 + vec3(time * 0.11, -time * 0.05, time * 0.07)) * noise(x * 0.45 - vec3(0.0, time * 0.03, 0.0));
+          float fall = 1.0 - dq / tRange; fall = max(fall, 0.0); fall *= fall;
+          sum += vec3(cone * dust * fall / (dq * dq + 0.35));
+        }
+        acc += tCol * sum * stp * (1.0 + rain * 0.8);
+      }
+      acc *= scatter;
+      float m = max(acc.r, max(acc.g, acc.b));
+      acc /= 1.0 + m * 0.8;          // soft ceiling: a glow, never a white-out
+      gl_FragColor = vec4(base.rgb + acc, base.a);
+    }`,
+};
+
 const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }';
 const Grade = {
   uniforms: { tDiffuse: { value: null }, time: { value: 0 }, hurt: { value: 0 }, fear: { value: 0 }, gamma: { value: 1 }, dead: { value: 0 }, aspect: { value: 1 }, warp: { value: 0 }, sharpen: { value: 0 }, texel: { value: new THREE.Vector2(1 / 1024, 1 / 1024) } },
@@ -60,8 +122,25 @@ export class Post {
   // q: the quality tier from game.js
   constructor(renderer, scene, camera, q) {
     this.renderer = renderer; this.scene = scene; this.camera = camera;
-    this.composer = new EffectComposer(renderer);
+    // Epic reads the scene's depth: give the composer render targets a depth texture
+    let rt;
+    if (q.vol) {
+      rt = new THREE.WebGLRenderTarget(256, 256, { type: THREE.HalfFloatType });
+      rt.depthTexture = new THREE.DepthTexture(256, 256); rt.depthTexture.type = THREE.UnsignedIntType;
+    }
+    this.composer = new EffectComposer(renderer, rt);
+    // (the composer clones the target for ping-pong, and a cloned depth texture shares its image with the original:
+    // one GL texture for both, sampled while drawn into. Give the second one its own)
+    if (rt) { const d2 = new THREE.DepthTexture(256, 256); d2.type = THREE.UnsignedIntType; this.composer.renderTarget2.depthTexture = d2; }
     this.composer.addPass(new RenderPass(scene, camera));
+    this.vol = null;
+    if (q.vol) {
+      const vol = this.vol = new ShaderPass(Volumetric);
+      const render = vol.render.bind(vol);
+      vol.render = (r, write, read, dt, mask) => { vol.uniforms.tDepth.value = read.depthTexture; render(r, write, read, dt, mask); };
+      vol.material.depthTest = false; vol.material.depthWrite = false;
+      this.composer.addPass(vol);
+    }
     if (q.ao) {
       try {
         const ao = this.ao = new GTAOPass(scene, camera, 256, 256);
@@ -101,6 +180,10 @@ export class Post {
   render(dt, u) {
     const g = this.grade.uniforms;
     g.time.value += dt; g.hurt.value = u.hurt; g.fear.value = u.fear; g.gamma.value = u.gamma; g.dead.value = u.dead; g.warp.value = u.warp || 0;
+    if (this.vol) {
+      const v = this.vol.uniforms, c = this.camera;
+      c.updateMatrixWorld(); v.time.value += dt; v.projInv.value.copy(c.projectionMatrixInverse); v.camWorld.value.copy(c.matrixWorld); c.getWorldPosition(v.camPos.value);
+    }
     this.composer.render(dt);
   }
 }
@@ -236,4 +319,59 @@ export class Debris {
   }
 
   dispose() { this.scene.remove(this.mesh); for (const d of this.dust) this.scene.remove(d.s); }
+}
+
+// ---------------------------------------------------------------- rain (Epic)
+// Streaks in a box that follows the camera, placed in world space so they do not swim as you turn. They never fall
+// inside a building (below its roof, behind its front wall), and they catch the light of the lamps near them and of
+// the torch beam: the same light list the volumetric pass uses.
+export class Rain {
+  constructor(scene, vol, K, roofs, n = 7000) {
+    const B = 36, H = 26, pos = new Float32Array(n * 2 * 3), end = new Float32Array(n * 2);
+    for (let i = 0; i < n; i++) {
+      const x = Math.random() * B, y = Math.random() * H, z = Math.random() * B;
+      for (let k = 0; k < 2; k++) { pos.set([x, y, z], (i * 2 + k) * 3); end[i * 2 + k] = k; }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('tip', new THREE.BufferAttribute(end, 1));
+    const u = vol.uniforms;
+    this.mat = new THREE.ShaderMaterial({
+      uniforms: {
+        time: { value: 0 }, cam: { value: new THREE.Vector3() }, box: { value: new THREE.Vector3(B, H, B) }, roofs: { value: roofs },
+        lPos: u.lPos, lCol: u.lCol, tPos: u.tPos, tDir: u.tDir, tCol: u.tCol, tCos: u.tCos, amount: { value: 1 }, flash: { value: 0 },
+      },
+      vertexShader: `
+        attribute float tip; uniform float time, amount; uniform vec3 cam, box; uniform float roofs[${roofs.length}];
+        uniform vec4 lPos[${VOL_LIGHTS}]; uniform vec3 lCol[${VOL_LIGHTS}]; uniform vec3 tPos, tDir, tCol; uniform vec2 tCos; uniform float flash;
+        varying float vA; varying vec3 vC;
+        void main(){
+          vec3 p = position;
+          float speed = 9.0 + fract(p.x * 7.13 + p.z * 3.7) * 3.0;
+          p.y = mod(p.y - time * speed, box.y);
+          vec3 w = cam + mod(p - cam + box * 0.5, box) - box * 0.5;   // wrapped round the camera, fixed in the world
+          w.y = cam.y - box.y * 0.35 + p.y;
+          vec3 vel = vec3(0.9, -speed, 0.4);
+          w += normalize(vel) * tip * 0.55;
+          // not inside the buildings
+          float az = abs(w.z);
+          int bi = int(clamp(floor(w.x / ${K.BW.toFixed(1)}), 0.0, ${(K.NB - 1).toFixed(1)})) * 2 + (w.z > 0.0 ? 0 : 1);
+          float roof = 0.0;
+          for (int i = 0; i < ${roofs.length}; i++) if (i == bi) roof = roofs[i];
+          bool hidden = (az > ${(K.FRONT + 0.05).toFixed(2)} && w.y < roof + 0.9) || w.y < 0.0 || amount <= 0.0;
+          // light it: nearby lamps (inverse square) and the torch cone
+          vec3 c = vec3(0.05, 0.06, 0.07) + vec3(0.5, 0.6, 0.75) * flash;
+          for (int i = 0; i < ${VOL_LIGHTS}; i++) { vec3 d = lPos[i].xyz - w; float dd = dot(d, d); c += lCol[i] * 26.0 / (dd + 0.6) * max(0.0, 1.0 - sqrt(dd) / lPos[i].w); }
+          vec3 q = w - tPos; float dq = length(q); c += tCol * 40.0 * smoothstep(tCos.x, tCos.y, dot(q, tDir) / max(dq, 1e-3)) / (dq * dq + 0.5);
+          vC = c; vA = (0.12 + 0.3 * tip) * amount * smoothstep(box.x * 0.5, box.x * 0.3, length(w.xz - cam.xz));
+          vec4 mv = modelViewMatrix * vec4(w, 1.0);
+          gl_Position = hidden ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * mv;
+        }`,
+      fragmentShader: 'varying float vA; varying vec3 vC; void main(){ gl_FragColor = vec4(vC, vA); }',
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
+    });
+    this.mesh = new THREE.LineSegments(g, this.mat); this.mesh.frustumCulled = false; this.mesh.layers.set(FX_LAYER);
+    this.scene = scene; scene.add(this.mesh);
+  }
+  update(dt, cam, flash) { const u = this.mat.uniforms; u.time.value += dt; u.cam.value.copy(cam); u.flash.value = flash; }
+  dispose() { this.scene.remove(this.mesh); this.mesh.geometry.dispose(); this.mat.dispose(); }
 }

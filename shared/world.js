@@ -47,6 +47,7 @@ export function genWorld(seed) {
   const W = {
     seed, L,
     boxes: [], props: [], cables: [], closets: [], doors: [], flats: [], buildings: [], lamps: [], lights: [], decals: [], signs: [], mannequins: [],
+    fixtures: [],   // things the Epic setting draws as real models: chandeliers, road blocks (client-only, never random)
     spots: { street: [], balcony: [], roof: [], flat: [], closet: [] },
     spawns: [], brk: {}, streetBrk: [],
   };
@@ -58,13 +59,13 @@ export function genWorld(seed) {
   const raw = (x0, x1, y0, y1, z0, z1, m, o = {}) => {
     const b = {
       x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: (z0 + z1) / 2,
-      sx: Math.abs(x1 - x0), sy: y1 - y0, sz: Math.abs(z1 - z0), m, c: o.c !== false, g: o.g, nv: o.nv, fu: o.fu,
+      sx: Math.abs(x1 - x0), sy: y1 - y0, sz: Math.abs(z1 - z0), m, c: o.c !== false, g: o.g, nv: o.nv, fu: o.fu, body: o.body, fx: o.fx,
     };
     W.boxes.push(b);
     if (o.g && G[o.g] && !o.deco) grow(G[o.g], Math.min(x0, x1), Math.max(x0, x1), y0, y1, Math.min(z0, z1), Math.max(z0, z1));
   };
   // round shapes: cyl | cone | sph | tor | tri (gable prism) | arch | wedge (unit size 1, scaled; cylinders/cones stand along y before rotation)
-  const prop = (s, x, y, z, sx, sy, sz, m, o = {}) => W.props.push({ s, x, y, z, sx, sy, sz, m, rx: o.rx || 0, ry: o.ry || 0, rz: o.rz || 0, g: o.g });
+  const prop = (s, x, y, z, sx, sy, sz, m, o = {}) => W.props.push({ s, x, y, z, sx, sy, sz, m, rx: o.rx || 0, ry: o.ry || 0, rz: o.rz || 0, g: o.g, body: o.body, fx: o.fx });
 
   // ---------------------------------------------------------------- street
   raw(-10, L + 10, -1, 0, -20, 20, 'asphalt', { nv: true });
@@ -77,7 +78,7 @@ export function genWorld(seed) {
   raw(-9, -8, 0, 14, -9, 9, 'concrete');
   raw(L + 8, L + 9, 0, 14, -9, 9, 'concrete');
   for (const ex of [-7.2, L + 7.2]) {   // road blocks at both ends
-    for (let z = -4; z <= 4; z += 2) { raw(ex - 0.3, ex + 0.3, 0, 0.9, z - 0.8, z + 0.8, 'concrete'); prop('cone', ex + (ex < 0 ? 1.2 : -1.2), 0.3, z + 0.9, 0.36, 0.6, 0.36, 'clothred'); }
+    for (let z = -4; z <= 4; z += 2) { raw(ex - 0.3, ex + 0.3, 0, 0.9, z - 0.8, z + 0.8, 'concrete', { fx: `rb${W.fixtures.length}` }); W.fixtures.push({ kind: 'barrier', id: `rb${W.fixtures.length}`, x: ex, y: 0, z, ry: Math.PI / 2 }); prop('cone', ex + (ex < 0 ? 1.2 : -1.2), 0.3, z + 0.9, 0.36, 0.6, 0.36, 'clothred'); }
     for (let z = -4.6; z <= 4.6; z += 0.4) prop('cyl', ex, 2.2, z, 0.03, 2.6, 0.03, 'rail');
     prop('cyl', ex, 3.5, 0, 0.05, 9.4, 0.05, 'rail', { rx: Math.PI / 2 }); prop('cyl', ex, 1.6, 0, 0.05, 9.4, 0.05, 'rail', { rx: Math.PI / 2 });
   }
@@ -96,7 +97,7 @@ export function genWorld(seed) {
   // wrecked cars parked along the kerbs (the monster keeps to the centre lane, until it is too big to)
   for (let x = 14, n = 0; x < L - 8; x += rr(13, 24), n++) {
     const s = R() < 0.5 ? 1 : -1, z = s * 3.9, m = pick(['car', 'rust', 'car2', 'car3']), g = `car${n}`, van = R() < 0.3;
-    W.streetBrk.push(grp(g, 'street', -1));
+    W.streetBrk.push(grp(g, 'street', -1, { item: 'car', side: s }));
     const hgt = van ? 1.95 : 1.5;
     raw(x - 2.1, x + 2.1, 0.32, 1.0, z - 0.85, z + 0.85, m, { g });
     raw(x - (van ? 2.0 : 1.1), x + (van ? 0.9 : 1.2), 1.0, hgt, z - 0.78, z + 0.78, m, { g });
@@ -113,6 +114,7 @@ export function genWorld(seed) {
   for (let x = 6, n = 0; x < L; x += rr(6, 13), n++) {
     const s = R() < 0.5 ? 1 : -1, z = s * rr(5.6, 6.0), kind = R(), g = `st${n}`;
     const e = grp(g, 'street', -1); W.streetBrk.push(e);
+    e.item = kind < 0.2 ? 'dumpster' : kind < 0.32 ? 'crate' : kind < 0.52 ? 'drum' : kind < 0.72 ? 'tree' : kind < 0.8 ? 'booth' : kind < 0.9 ? 'bench' : 'hydrant'; e.side = s; e.cx = x; e.cz = z;
     if (kind < 0.2) {            // dumpster
       raw(x - 0.9, x + 0.9, 0.12, 1.3, z - 0.5, z + 0.5, 'rust', { g }); prop('cyl', x, 1.3, z, 0.5, 1.8, 1.0, 'rust', { rz: Math.PI / 2, g });
       prop('cyl', x - 0.7, 0.2, z + 0.52, 0.2, 0.08, 0.2, 'black', { rx: Math.PI / 2, g }); prop('cyl', x + 0.7, 0.2, z + 0.52, 0.2, 0.08, 0.2, 'black', { rx: Math.PI / 2, g });
@@ -493,7 +495,7 @@ export function genWorld(seed) {
         facePiece(g, secs[k][0], o.u0, 0, FH); facePiece(g, o.u1, secs[k][1], 0, FH); facePiece(g, o.u0, o.u1, 0, o.y0); facePiece(g, o.u0, o.u1, o.y1, FH);
         cur = secs[k][1];
         const cu = (o.u0 + o.u1) / 2;
-        flat.opens.push({ x: wx(cu), y: y0 + (o.y0 + o.y1) / 2 + (o.door ? 0.3 : 0), z: wz(T / 2), g, k });
+        flat.opens.push({ x: wx(cu), y: y0 + (o.y0 + o.y1) / 2 + (o.door ? 0.3 : 0), z: wz(T / 2), g, k, w: o.w, sill: y0 + o.y0, door: !!o.door, side });
         // frame
         bx(o.u0 - 0.06, o.u0, y0 + o.y0, y0 + o.y1 + 0.06, -0.03, T + 0.05, 'trimw', { g, c: false, deco: 1 }); bx(o.u1, o.u1 + 0.06, y0 + o.y0, y0 + o.y1 + 0.06, -0.03, T + 0.05, 'trimw', { g, c: false, deco: 1 });
         bx(o.u0 - 0.06, o.u1 + 0.06, y0 + o.y1, y0 + o.y1 + 0.06, -0.03, T + 0.05, 'trimw', { g, c: false, deco: 1 });
@@ -542,7 +544,9 @@ export function genWorld(seed) {
             bx(o.u0 - 0.1, o.u1 + 0.1, y0 + 1.2, y0 + 1.36, T, T + 0.04, 'wood', { g, c: false, deco: 1 });
             bx(o.u0 - 0.1, o.u1 + 0.1, y0 + 1.75, y0 + 1.9, T, T + 0.04, 'wood', { g, c: false, deco: 1 });
           } else if (ex < 0.4 && f > 0) {   // air conditioner hanging under the sill
-            bx(cu - 0.4, cu + 0.4, y0 + o.y0 - 0.6, y0 + o.y0 - 0.1, -0.5, 0, 'fridge', { g, c: false, deco: 1 }); pr('cyl', cu, y0 + o.y0 - 0.35, -0.51, 0.4, 0.03, 0.4, 'black', { rx: Math.PI / 2, g });
+            const fx = `ac${W.fixtures.length}`;
+            W.fixtures.push({ kind: 'aircon', id: fx, x: wx(cu), y: y0 + o.y0 - 0.62, z: wz(-0.02), side, g });
+            bx(cu - 0.4, cu + 0.4, y0 + o.y0 - 0.6, y0 + o.y0 - 0.1, -0.5, 0, 'fridge', { g, c: false, deco: 1, fx }); pr('cyl', cu, y0 + o.y0 - 0.35, -0.51, 0.4, 0.03, 0.4, 'black', { rx: Math.PI / 2, g, fx });
           } else if (ex < 0.55) {            // window box of dead plants
             bx(o.u0, o.u1, y0 + o.y0 - 0.02, y0 + o.y0 + 0.16, -0.36, -0.12, 'wooddark', { g, c: false, deco: 1 });
             for (let q = o.u0 + 0.2; q < o.u1; q += 0.35) pr('sph', q, y0 + o.y0 + 0.24, -0.24, 0.3, 0.3, 0.26, 'bark', { g });
@@ -664,8 +668,8 @@ export function genWorld(seed) {
           const it = CAT[list[n]], depth = it.d, map = place(room, it.w, depth, it.h > 0.9, 0, it.nocol);
           if (!map) continue;
           const g = `fu${nf++}`, e = own(grp(g, 'furn', fid));
-          for (const q of it.parts(cloth)) { const r = span2(map, q); bx(r[0], r[1], y0 + q[4], y0 + q[5], r[2], r[3], q[6], { c: false, g }); }
-          for (const q of it.pp || []) { const c = map(q[1], q[2]); const o = { g }; if (q[8] === 'b') o[map.alongU ? 'rx' : 'rz'] = Math.PI / 2; else if (q[8] === 'a') o[map.alongU ? 'rz' : 'rx'] = Math.PI / 2; pr(q[0], c[0], y0 + q[3], c[1], q[4], q[5], q[6], q[7], o); }
+          for (const q of it.parts(cloth)) { const r = span2(map, q); bx(r[0], r[1], y0 + q[4], y0 + q[5], r[2], r[3], q[6], { c: false, g, body: 1 }); }
+          for (const q of it.pp || []) { const c = map(q[1], q[2]); const o = { g, body: 1 }; if (q[8] === 'b') o[map.alongU ? 'rx' : 'rz'] = Math.PI / 2; else if (q[8] === 'a') o[map.alongU ? 'rz' : 'rx'] = Math.PI / 2; pr(q[0], c[0], y0 + q[3], c[1], q[4], q[5], q[6], q[7], o); }
           const rect = span2(map, [0, it.w, 0, depth]);
           if (!it.nocol) bx(rect[0], rect[1], y0, y0 + it.h, rect[2], rect[3], 'x', { nv: true, fu: 1, g });
           if (it.mq) {
@@ -674,6 +678,9 @@ export function genWorld(seed) {
           }
           if (it.top) { const tp = map(it.w / 2, it.tb || it.d / 2); tops.push({ u: tp[0], v: tp[1], y: y0 + it.top, g }); }
           e.name = list[n];
+          // its own frame, for the Epic setting's real furniture: world point = o + a * along + b * out from the wall
+          { const p0 = map(0, 0), pa = map(1, 0), pb = map(0, 1), ox = wx(p0[0]), oz = wz(p0[1]);
+            e.lf = { o: [ox, oz], a: [wx(pa[0]) - ox, wz(pa[1]) - oz], b: [wx(pb[0]) - ox, wz(pb[1]) - oz], y: y0, w: it.w, d: depth, h: it.h, top: it.top || 0 }; }
           placed++;
         }
         // rug (some round)
@@ -726,8 +733,10 @@ export function genWorld(seed) {
       const chandelier = () => {
         const lu = rr(5, 10), lv = dv * 0.5, ly = y0 + 2.35;
         W.lights.push({ x: wx(lu), y: ly - 0.1, z: wz(lv), kind: 'lamp', flat: fid });
-        pr('cyl', lu, y0 + 2.75, lv, 0.03, 0.5, 0.03, 'black'); pr('tor', lu, ly + 0.12, lv, 0.7, 0.7, 0.7, 'black'); pr('sph', lu, ly + 0.2, lv, 0.14, 0.14, 0.14, 'black');
-        for (let k = 0; k < 3; k++) { const a = k * 2.094 + 0.4; pr('cone', lu + Math.cos(a) * 0.35, ly, lv + Math.sin(a) * 0.35, 0.3, 0.2, 0.3, 'black'); pr('cyl', lu + Math.cos(a) * 0.18, ly + 0.1, lv + Math.sin(a) * 0.18, 0.02, 0.36, 0.02, 'black', { rz: Math.PI / 2, ry: -a }); }
+        const fx = `ch${W.fixtures.length}`;
+        W.fixtures.push({ kind: 'chandelier', id: fx, x: wx(lu), y: y0 + hgt, z: wz(lv), flat: fid });
+        pr('cyl', lu, y0 + 2.75, lv, 0.03, 0.5, 0.03, 'black', { fx }); pr('tor', lu, ly + 0.12, lv, 0.7, 0.7, 0.7, 'black', { fx }); pr('sph', lu, ly + 0.2, lv, 0.14, 0.14, 0.14, 'black', { fx });
+        for (let k = 0; k < 3; k++) { const a = k * 2.094 + 0.4; pr('cone', lu + Math.cos(a) * 0.35, ly, lv + Math.sin(a) * 0.35, 0.3, 0.2, 0.3, 'black', { fx }); pr('cyl', lu + Math.cos(a) * 0.18, ly + 0.1, lv + Math.sin(a) * 0.18, 0.02, 0.36, 0.02, 'black', { rz: Math.PI / 2, ry: -a, fx }); }
       };
       const lr = R();
       if (theme === 'ritual') {

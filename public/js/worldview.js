@@ -1,6 +1,7 @@
 // Turns the generated street into meshes, colliders, doors, closets, lights, signs and pickups,
 // and breaks named pieces of it into rubble when the simulation says so.
 import * as THREE from 'three';
+import { EpicModels, epicHeld } from './epic.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { Colliders } from './physics.js';
@@ -76,9 +77,10 @@ const shaftMaterial = (color) => new THREE.ShaderMaterial({
 });
 
 export class WorldView {
-  // q: the quality tier from game.js
-  constructor(scene, W, M, T, q) {
-    this.scene = scene; this.W = W; this.T = T; this.M = M; this.q = q;
+  // q: the quality tier from game.js; A: the Epic setting's models and textures (epic.js), if loaded
+  constructor(scene, W, M, T, q, A = null) {
+    this.scene = scene; this.W = W; this.T = T; this.M = M; this.q = q; this.A = A;
+    this.boxEntries = []; this.propEntries = [];
     this.col = new Colliders();
     this.group = new THREE.Group(); scene.add(this.group);
     this.fac = new Map();      // breakable group -> its parts
@@ -107,7 +109,7 @@ export class WorldView {
         let l = by.get(k);
         if (!l) by.set(k, (l = []));
         e = { b, col, index: l.length };
-        l.push(e);
+        l.push(e); this.boxEntries.push(e);
       }
       if (b.g) facAdd(b.g, e || { b, col });
     }
@@ -135,12 +137,25 @@ export class WorldView {
       let l = pb.get(k);
       if (!l) pb.set(k, (l = []));
       const e = { index: l.length, b: p, prop: true };
-      l.push(e);
+      l.push(e); this.propEntries.push(e);
       if (p.g) facAdd(p.g, e);
     }
     for (const [k, list] of pb) {
       const [s, mk, ch, io] = k.split('|');
       instanced(GEO[s] || GEO.cyl, mk, list, (p) => new THREE.Matrix4().compose(_p.set(p.x, p.y, p.z), _q.setFromEuler(_e.set(p.rx, p.ry, p.rz)), _s.set(p.sx, p.sy, p.sz)), ch, io);
+    }
+    this.GEO = GEO;
+
+    // ---- Epic: real models in place of the box-built furniture, lamps, cars and clutter (before the lights are
+    // made: the lamp lights move into the model's lantern)
+    this.epic = null;
+    if (q.epic && A) {
+      const touched = new Set();
+      try {
+        this.epic = new EpicModels(this, A);
+        this.epic.build((e) => { e.mesh.setMatrixAt(e.index, ZERO); touched.add(e.mesh); });
+      } catch (err) { console.warn('Epic models failed', err); this.epic = null; }
+      for (const m of touched) m.instanceMatrix.needsUpdate = true;
     }
 
     // ---- ground
@@ -391,6 +406,7 @@ export class WorldView {
         if (e.prop) parts.push({ x: b.x, y: b.y, z: b.z, sx: b.s === 'cone' ? b.sx * 0.7 : b.sx, sy: b.s === 'tor' ? Math.max(0.05, b.sy * 0.09) : b.sy, sz: b.s === 'cone' ? b.sz * 0.7 : b.sz, color: e.color, whole: Math.max(b.sx, b.sy, b.sz) < 1.2 });
         else parts.push({ x: b.x, y: b.y, z: b.z, sx: b.sx, sy: b.sy, sz: b.sz, color: e.color });
       }
+      if (this.epic) for (const e of this.epic.byG.get(g) || []) { e.mesh.setMatrixAt(e.index, ZERO); touched.add(e.mesh); }
       const sp = this.byG.get(g);
       if (sp && sp.door && !sp.door.gone) {
         const o = sp.door, d = o.d;
