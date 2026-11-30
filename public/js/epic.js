@@ -89,13 +89,14 @@ export function epicMaterials(M, T, A, aniso) {
     M.asphalt.userData.col = col;
   }
   // wallpapers keep their printed patterns, over real plaster relief
+  // (rebuilt with the large-scale tone variation too, so the printed motif does not march across the wall unbroken)
   const pl = tex.plaster;
   if (pl && pl.nor) for (let i = 0; i < 8; i++) {
-    const m = M['wall' + i];
-    if (!m) continue;
-    m.normalMap = prep(pl.nor); m.normalScale = new THREE.Vector2(0.8, 0.8); m.bumpMap = null;
-    if (pl.arm) { m.aoMap = pl.arm; }
-    m.needsUpdate = true;
+    const k = 'wall' + i, old = M[k];
+    if (!old || !old.map) continue;
+    M[k] = ws({ map: old.map, color: old.color.getHex(), roughness: old.roughness, normalMap: prep(pl.nor), normalScale: new THREE.Vector2(0.8, 0.8), aoMap: pl.arm || undefined }, 1.5, 'puddle', true);
+    M[k].userData.col = old.userData.col;
+    old.dispose();
   }
   // doors and wardrobe fronts: dark wood grain on the whole leaf
   const wd = tex.wooddark;
