@@ -161,6 +161,8 @@ export function makeViewHands() {
   group.visible = false;
   return {
     group, right, left,
+    // swap the drawn torch for a real model (Epic); the lens stays to glow
+    useTorchModel(m) { body.visible = false; hd.visible = false; torch.add(m); lens.scale.set(0.85, 1, 0.85); },
     update(dt, s) {
       group.visible = s.show;
       if (!s.show) return;

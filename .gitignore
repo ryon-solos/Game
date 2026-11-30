@@ -3,3 +3,5 @@ node_modules/
 dist/
 # downloaded by `npm run audio`; the "Fetch game audio" workflow commits them with git add -f
 public/audio/
+# clones made by scripts/fetch-epic-assets.mjs
+.cache/

@@ -48,11 +48,15 @@ function ik(root, tip, l1, l2, pole, out) {
 const wrap = (a) => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
 
 export class MonsterView {
-  constructor(scene, T) {
+  // epic: a wet, glossy hide (clear-coat over the skin, a sheen of slime) instead of plain skin
+  constructor(scene, T, epic = false) {
     this.scene = scene;
     const g = this.group = new THREE.Group(); scene.add(g);
     // wet hide with veins that glow in time with its heart
-    const skin = this.skin = new THREE.MeshStandardMaterial({ map: T && T.flesh, bumpMap: T && T.flesh, bumpScale: 3.5, color: 0x70666a, roughness: 0.26, metalness: 0.12, emissiveMap: T && T.veins, emissive: 0xff2a10, emissiveIntensity: 0.6 });
+    const skinP = { map: T && T.flesh, bumpMap: T && T.flesh, bumpScale: 3.5, color: 0x70666a, roughness: 0.26, metalness: 0.12, emissiveMap: T && T.veins, emissive: 0xff2a10, emissiveIntensity: 0.6 };
+    const skin = this.skin = epic
+      ? new THREE.MeshPhysicalMaterial(Object.assign(skinP, { roughness: 0.42, metalness: 0.05, clearcoat: 0.85, clearcoatRoughness: 0.18, sheen: 0.6, sheenColor: new THREE.Color(0x5a2a2a), sheenRoughness: 0.35, emissiveIntensity: 0.75 }))
+      : new THREE.MeshStandardMaterial(skinP);
     const bone = new THREE.MeshStandardMaterial({ color: 0xa9a48e, roughness: 0.5 });
     const skullM = new THREE.MeshStandardMaterial({ color: 0xcbc4ae, roughness: 0.55, emissive: 0x1c1810, bumpMap: T && T.flesh, bumpScale: 1.2 });
     const dark = new THREE.MeshBasicMaterial({ color: 0x020202 });

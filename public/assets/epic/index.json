@@ -1,0 +1,999 @@
+{
+ "version": 1,
+ "models": {
+  "GothicBed_01": {
+   "file": "models/GothicBed_01.glb",
+   "bytes": 361240,
+   "tris": 7000,
+   "min": [
+    -0.7101,
+    0,
+    -1.053
+   ],
+   "max": [
+    0.7808,
+    1.5338,
+    0.9868
+   ]
+  },
+  "old_bed_frame": {
+   "file": "models/old_bed_frame.glb",
+   "bytes": 163400,
+   "tris": 3498,
+   "min": [
+    -0.4476,
+    0,
+    -0.9985
+   ],
+   "max": [
+    0.4571,
+    1.2014,
+    1.0033
+   ]
+  },
+  "Sofa_01": {
+   "file": "models/Sofa_01.glb",
+   "bytes": 236188,
+   "tris": 4101,
+   "min": [
+    -0.7781,
+    -0.0006,
+    -0.3612
+   ],
+   "max": [
+    0.7934,
+    0.796,
+    0.2968
+   ]
+  },
+  "sofa_02": {
+   "file": "models/sofa_02.glb",
+   "bytes": 93560,
+   "tris": 2728,
+   "min": [
+    -0.9033,
+    0.0002,
+    -0.4776
+   ],
+   "max": [
+    0.9039,
+    0.7097,
+    0.34
+   ]
+  },
+  "sofa_03": {
+   "file": "models/sofa_03.glb",
+   "bytes": 143352,
+   "tris": 4998,
+   "min": [
+    -1.3656,
+    0.0006,
+    -0.4638
+   ],
+   "max": [
+    1.3656,
+    1.1189,
+    0.4611
+   ]
+  },
+  "ArmChair_01": {
+   "file": "models/ArmChair_01.glb",
+   "bytes": 159360,
+   "tris": 5000,
+   "min": [
+    -0.4242,
+    -0.0004,
+    -0.4173
+   ],
+   "max": [
+    0.4242,
+    1.0646,
+    0.3485
+   ]
+  },
+  "GreenChair_01": {
+   "file": "models/GreenChair_01.glb",
+   "bytes": 137456,
+   "tris": 4213,
+   "min": [
+    -0.3371,
+    -0.0005,
+    -0.378
+   ],
+   "max": [
+    0.336,
+    1.058,
+    0.2863
+   ]
+  },
+  "Rockingchair_01": {
+   "file": "models/Rockingchair_01.glb",
+   "bytes": 133336,
+   "tris": 3499,
+   "min": [
+    -0.3541,
+    0.1016,
+    -0.3545
+   ],
+   "max": [
+    0.3541,
+    1.0966,
+    0.479
+   ]
+  },
+  "modern_arm_chair_01": {
+   "file": "models/modern_arm_chair_01.glb",
+   "bytes": 149308,
+   "tris": 4997,
+   "min": [
+    -0.4068,
+    0.0004,
+    -0.5754
+   ],
+   "max": [
+    0.4135,
+    1.0232,
+    0.4111
+   ]
+  },
+  "gothic_coffee_table": {
+   "file": "models/gothic_coffee_table.glb",
+   "bytes": 242684,
+   "tris": 4999,
+   "min": [
+    -0.7197,
+    0.0011,
+    -0.7194
+   ],
+   "max": [
+    0.7202,
+    0.559,
+    0.7205
+   ]
+  },
+  "industrial_coffee_table": {
+   "file": "models/industrial_coffee_table.glb",
+   "bytes": 181064,
+   "tris": 8520,
+   "min": [
+    -0.3828,
+    0,
+    -0.376
+   ],
+   "max": [
+    0.3896,
+    0.6375,
+    0.376
+   ]
+  },
+  "wooden_table_02": {
+   "file": "models/wooden_table_02.glb",
+   "bytes": 72580,
+   "tris": 196,
+   "min": [
+    -0.5672,
+    -0.0001,
+    -0.353
+   ],
+   "max": [
+    0.5672,
+    0.7994,
+    0.353
+   ]
+  },
+  "painted_wooden_table": {
+   "file": "models/painted_wooden_table.glb",
+   "bytes": 57672,
+   "tris": 600,
+   "min": [
+    -1.2033,
+    -0.0005,
+    -0.5711
+   ],
+   "max": [
+    1.2023,
+    0.9581,
+    0.5657
+   ]
+  },
+  "dining_chair_02": {
+   "file": "models/dining_chair_02.glb",
+   "bytes": 95652,
+   "tris": 3000,
+   "min": [
+    -0.2168,
+    0.0018,
+    -0.331
+   ],
+   "max": [
+    0.2168,
+    0.9745,
+    0.2454
+   ]
+  },
+  "WoodenChair_01": {
+   "file": "models/WoodenChair_01.glb",
+   "bytes": 170224,
+   "tris": 4999,
+   "min": [
+    -0.3436,
+    -0.0014,
+    -0.3672
+   ],
+   "max": [
+    0.3436,
+    2.2721,
+    0.2912
+   ]
+  },
+  "painted_wooden_chair_02": {
+   "file": "models/painted_wooden_chair_02.glb",
+   "bytes": 122384,
+   "tris": 1246,
+   "min": [
+    -0.3349,
+    0,
+    -0.3633
+   ],
+   "max": [
+    0.3045,
+    1.2638,
+    0.2988
+   ]
+  },
+  "round_wooden_table_01": {
+   "file": "models/round_wooden_table_01.glb",
+   "bytes": 100868,
+   "tris": 4999,
+   "min": [
+    -0.6997,
+    -0.0013,
+    -0.6997
+   ],
+   "max": [
+    0.6997,
+    1.0037,
+    0.6997
+   ]
+  },
+  "wooden_stool_01": {
+   "file": "models/wooden_stool_01.glb",
+   "bytes": 174836,
+   "tris": 5000,
+   "min": [
+    -0.2123,
+    0,
+    -0.2212
+   ],
+   "max": [
+    0.2123,
+    0.4374,
+    0.2212
+   ]
+  },
+  "painted_wooden_stool": {
+   "file": "models/painted_wooden_stool.glb",
+   "bytes": 99824,
+   "tris": 676,
+   "min": [
+    -0.1875,
+    -0.001,
+    -0.1898
+   ],
+   "max": [
+    0.1974,
+    0.5779,
+    0.2163
+   ]
+  },
+  "Shelf_01": {
+   "file": "models/Shelf_01.glb",
+   "bytes": 91524,
+   "tris": 182,
+   "min": [
+    -0.5017,
+    0,
+    0
+   ],
+   "max": [
+    0.5017,
+    2.0803,
+    0.257
+   ]
+  },
+  "steel_frame_shelves_02": {
+   "file": "models/steel_frame_shelves_02.glb",
+   "bytes": 106380,
+   "tris": 4348,
+   "min": [
+    -0.2966,
+    -0.0011,
+    -0.2511
+   ],
+   "max": [
+    0.2966,
+    2.1405,
+    0.2511
+   ]
+  },
+  "worn_metal_rack": {
+   "file": "models/worn_metal_rack.glb",
+   "bytes": 132452,
+   "tris": 5000,
+   "min": [
+    -0.4599,
+    0,
+    -0.3
+   ],
+   "max": [
+    0.4554,
+    1.9,
+    0.3
+   ]
+  },
+  "painted_wooden_shelves": {
+   "file": "models/painted_wooden_shelves.glb",
+   "bytes": 84288,
+   "tris": 524,
+   "min": [
+    -0.2556,
+    -0.001,
+    0
+   ],
+   "max": [
+    0.2555,
+    1.1241,
+    0.3671
+   ]
+  },
+  "wooden_bookshelf_worn": {
+   "file": "models/wooden_bookshelf_worn.glb",
+   "bytes": 178540,
+   "tris": 4000,
+   "min": [
+    -0.687,
+    0,
+    -0.2907
+   ],
+   "max": [
+    0.687,
+    2.0634,
+    0.2907
+   ]
+  },
+  "vintage_cabinet_01": {
+   "file": "models/vintage_cabinet_01.glb",
+   "bytes": 215308,
+   "tris": 5013,
+   "min": [
+    -1.0099,
+    -0.0006,
+    -0.2777
+   ],
+   "max": [
+    1.0102,
+    2.2339,
+    0.392
+   ]
+  },
+  "GothicCommode_01": {
+   "file": "models/GothicCommode_01.glb",
+   "bytes": 122276,
+   "tris": 3897,
+   "min": [
+    -0.6018,
+    0,
+    -0.2891
+   ],
+   "max": [
+    0.5996,
+    1.212,
+    0.2915
+   ]
+  },
+  "painted_wooden_cabinet": {
+   "file": "models/painted_wooden_cabinet.glb",
+   "bytes": 111616,
+   "tris": 2227,
+   "min": [
+    -0.5947,
+    -0.0004,
+    -0.2824
+   ],
+   "max": [
+    0.6,
+    1.1815,
+    0.3343
+   ]
+  },
+  "ClassicNightstand_01": {
+   "file": "models/ClassicNightstand_01.glb",
+   "bytes": 80556,
+   "tris": 2002,
+   "min": [
+    -0.2839,
+    0,
+    -0.2121
+   ],
+   "max": [
+    0.2839,
+    0.7,
+    0.2121
+   ]
+  },
+  "painted_wooden_nightstand": {
+   "file": "models/painted_wooden_nightstand.glb",
+   "bytes": 90712,
+   "tris": 470,
+   "min": [
+    -0.2534,
+    0,
+    -0.2493
+   ],
+   "max": [
+    0.2511,
+    0.6155,
+    0.2595
+   ]
+  },
+  "SchoolDesk_01": {
+   "file": "models/SchoolDesk_01.glb",
+   "bytes": 87156,
+   "tris": 4162,
+   "min": [
+    -0.3559,
+    -0.0005,
+    -0.2776
+   ],
+   "max": [
+    0.3559,
+    0.8822,
+    0.2684
+   ]
+  },
+  "small_wooden_table_01": {
+   "file": "models/small_wooden_table_01.glb",
+   "bytes": 71740,
+   "tris": 3410,
+   "min": [
+    -0.4581,
+    0,
+    -0.22
+   ],
+   "max": [
+    0.4581,
+    0.5331,
+    0.2199
+   ]
+  },
+  "SchoolChair_01": {
+   "file": "models/SchoolChair_01.glb",
+   "bytes": 105492,
+   "tris": 5000,
+   "min": [
+    -0.2829,
+    -0.0017,
+    -0.3376
+   ],
+   "max": [
+    0.2829,
+    1.0043,
+    0.3376
+   ]
+  },
+  "Television_01": {
+   "file": "models/Television_01.glb",
+   "bytes": 99144,
+   "tris": 1918,
+   "min": [
+    -0.3,
+    0,
+    -0.2584
+   ],
+   "max": [
+    0.3,
+    0.4568,
+    0.2124
+   ]
+  },
+  "television_02": {
+   "file": "models/television_02.glb",
+   "bytes": 80216,
+   "tris": 2310,
+   "min": [
+    -0.2017,
+    0,
+    -0.2283
+   ],
+   "max": [
+    0.198,
+    0.4114,
+    0.1219
+   ]
+  },
+  "vintage_grandfather_clock_01": {
+   "file": "models/vintage_grandfather_clock_01.glb",
+   "bytes": 192104,
+   "tris": 5004,
+   "min": [
+    -0.3128,
+    -0.0001,
+    -0.1882
+   ],
+   "max": [
+    0.3128,
+    2.1905,
+    0.2384
+   ]
+  },
+  "wheelchair_01": {
+   "file": "models/wheelchair_01.glb",
+   "bytes": 181016,
+   "tris": 4920,
+   "min": [
+    -0.4137,
+    0.0089,
+    -0.4833
+   ],
+   "max": [
+    0.4104,
+    1.1079,
+    0.604
+   ]
+  },
+  "hanging_picture_frame_01": {
+   "file": "models/hanging_picture_frame_01.glb",
+   "bytes": 47940,
+   "tris": 802,
+   "min": [
+    -0.2968,
+    -0.4205,
+    0.0004
+   ],
+   "max": [
+    0.2966,
+    0.4205,
+    0.0158
+   ]
+  },
+  "hanging_picture_frame_02": {
+   "file": "models/hanging_picture_frame_02.glb",
+   "bytes": 84256,
+   "tris": 803,
+   "min": [
+    -0.3756,
+    -0.2786,
+    0.0021
+   ],
+   "max": [
+    0.3756,
+    0.2208,
+    0.0347
+   ]
+  },
+  "fancy_picture_frame_01": {
+   "file": "models/fancy_picture_frame_01.glb",
+   "bytes": 113648,
+   "tris": 800,
+   "min": [
+    -0.3015,
+    -0.2321,
+    0.0019
+   ],
+   "max": [
+    0.3015,
+    0.2321,
+    0.0219
+   ]
+  },
+  "ornate_mirror_01": {
+   "file": "models/ornate_mirror_01.glb",
+   "bytes": 79436,
+   "tris": 2000,
+   "min": [
+    -0.2428,
+    -0.4105,
+    0.0003
+   ],
+   "max": [
+    0.2433,
+    0.3332,
+    0.0262
+   ]
+  },
+  "Chandelier_02": {
+   "file": "models/Chandelier_02.glb",
+   "bytes": 169784,
+   "tris": 3998,
+   "min": [
+    -0.3388,
+    0.0597,
+    -0.3041
+   ],
+   "max": [
+    0.3368,
+    0.9078,
+    0.3117
+   ]
+  },
+  "wooden_crate_01": {
+   "file": "models/wooden_crate_01.glb",
+   "bytes": 113676,
+   "tris": 1200,
+   "min": [
+    -0.4122,
+    -0.0062,
+    -0.1941
+   ],
+   "max": [
+    0.4122,
+    0.3407,
+    0.2116
+   ]
+  },
+  "wooden_crate_02": {
+   "file": "models/wooden_crate_02.glb",
+   "bytes": 120428,
+   "tris": 1199,
+   "min": [
+    -0.2646,
+    -0.0098,
+    -0.5799
+   ],
+   "max": [
+    0.2646,
+    0.4541,
+    0.583
+   ]
+  },
+  "cardboard_box_01": {
+   "file": "models/cardboard_box_01.glb",
+   "bytes": 88416,
+   "tris": 400,
+   "min": [
+    -0.1903,
+    -0.0057,
+    -0.2251
+   ],
+   "max": [
+    0.193,
+    0.3337,
+    0.2901
+   ]
+  },
+  "wine_barrel_01": {
+   "file": "models/wine_barrel_01.glb",
+   "bytes": 148848,
+   "tris": 3000,
+   "min": [
+    -0.371,
+    0.0015,
+    -0.371
+   ],
+   "max": [
+    0.371,
+    0.8711,
+    0.3812
+   ]
+  },
+  "barrel_03": {
+   "file": "models/barrel_03.glb",
+   "bytes": 102404,
+   "tris": 1200,
+   "min": [
+    -0.317,
+    0,
+    -0.3193
+   ],
+   "max": [
+    0.317,
+    0.9305,
+    0.3193
+   ]
+  },
+  "Barrel_01": {
+   "file": "models/Barrel_01.glb",
+   "bytes": 133772,
+   "tris": 1499,
+   "min": [
+    -0.2815,
+    -0.0066,
+    -0.2815
+   ],
+   "max": [
+    0.2814,
+    0.8734,
+    0.2814
+   ]
+  },
+  "metal_trash_can": {
+   "file": "models/metal_trash_can.glb",
+   "bytes": 327824,
+   "tris": 4998,
+   "min": [
+    -0.9527,
+    0,
+    -0.2771
+   ],
+   "max": [
+    0.8244,
+    0.9063,
+    0.2771
+   ]
+  },
+  "trashbag": {
+   "file": "models/trashbag.glb",
+   "bytes": 116476,
+   "tris": 1500,
+   "min": [
+    -0.2605,
+    -0.0014,
+    -0.2398
+   ],
+   "max": [
+    0.2632,
+    0.5711,
+    0.2231
+   ]
+  },
+  "street_lamp_01": {
+   "file": "models/street_lamp_01.glb",
+   "bytes": 266348,
+   "tris": 8998,
+   "min": [
+    -0.3516,
+    0,
+    -0.1932
+   ],
+   "max": [
+    0.3519,
+    3.8706,
+    0.1933
+   ]
+  },
+  "covered_car": {
+   "file": "models/covered_car.glb",
+   "bytes": 393452,
+   "tris": 12000,
+   "min": [
+    -0.8466,
+    -0.0001,
+    -2.1663
+   ],
+   "max": [
+    0.9422,
+    1.4112,
+    2.2139
+   ]
+  },
+  "fire_hydrant": {
+   "file": "models/fire_hydrant.glb",
+   "bytes": 128376,
+   "tris": 1986,
+   "min": [
+    0.16,
+    0,
+    -0.1263
+   ],
+   "max": [
+    0.4328,
+    0.7992,
+    0.191
+   ]
+  },
+  "concrete_road_barrier": {
+   "file": "models/concrete_road_barrier.glb",
+   "bytes": 137584,
+   "tris": 3000,
+   "min": [
+    -0.7738,
+    -0.008,
+    -0.2947
+   ],
+   "max": [
+    0.7699,
+    0.8224,
+    0.344
+   ]
+  },
+  "exterior_aircon_unit": {
+   "file": "models/exterior_aircon_unit.glb",
+   "bytes": 247076,
+   "tris": 1517,
+   "min": [
+    0.109,
+    -0.3201,
+    -0.216
+   ],
+   "max": [
+    0.9051,
+    0.6028,
+    0.1582
+   ]
+  },
+  "small_plastic_torch": {
+   "file": "models/small_plastic_torch.glb",
+   "bytes": 417028,
+   "tris": 11998,
+   "min": [
+    -0.0275,
+    -0.0275,
+    -0.1124
+   ],
+   "max": [
+    0.0723,
+    0.0275,
+    0.1151
+   ]
+  },
+  "service_pistol": {
+   "file": "models/service_pistol.glb",
+   "bytes": 457884,
+   "tris": 3290,
+   "min": [
+    -0.0481,
+    -0.051,
+    -0.0161
+   ],
+   "max": [
+    0.1738,
+    0.0785,
+    0.0157
+   ]
+  }
+ },
+ "tex": {
+  "brick": {
+   "col": "tex/brick_col.webp",
+   "nor": "tex/brick_nor.webp",
+   "arm": "tex/brick_arm.webp",
+   "m": 2
+  },
+  "brick2": {
+   "col": "tex/brick2_col.webp",
+   "nor": "tex/brick2_nor.webp",
+   "arm": "tex/brick2_arm.webp",
+   "m": 2
+  },
+  "brick3": {
+   "col": "tex/brick3_col.webp",
+   "nor": "tex/brick3_nor.webp",
+   "arm": "tex/brick3_arm.webp",
+   "m": 2
+  },
+  "stucco1": {
+   "col": "tex/stucco1_col.webp",
+   "nor": "tex/stucco1_nor.webp",
+   "arm": "tex/stucco1_arm.webp",
+   "m": 3
+  },
+  "stucco2": {
+   "col": "tex/stucco2_col.webp",
+   "nor": "tex/stucco2_nor.webp",
+   "arm": "tex/stucco2_arm.webp",
+   "m": 3
+  },
+  "stucco3": {
+   "col": "tex/stucco3_col.webp",
+   "nor": "tex/stucco3_nor.webp",
+   "arm": "tex/stucco3_arm.webp",
+   "m": 3
+  },
+  "panel": {
+   "col": "tex/panel_col.webp",
+   "nor": "tex/panel_nor.webp",
+   "arm": "tex/panel_arm.webp",
+   "m": 3
+  },
+  "concrete": {
+   "col": "tex/concrete_col.webp",
+   "nor": "tex/concrete_nor.webp",
+   "arm": "tex/concrete_arm.webp",
+   "m": 3
+  },
+  "stone": {
+   "col": "tex/stone_col.webp",
+   "nor": "tex/stone_nor.webp",
+   "arm": "tex/stone_arm.webp",
+   "m": 2.4
+  },
+  "walk": {
+   "col": "tex/walk_col.webp",
+   "nor": "tex/walk_nor.webp",
+   "arm": "tex/walk_arm.webp",
+   "m": 2.4
+  },
+  "roof": {
+   "col": "tex/roof_col.webp",
+   "nor": "tex/roof_nor.webp",
+   "arm": "tex/roof_arm.webp",
+   "m": 3.5
+  },
+  "asphalt": {
+   "col": "tex/asphalt_col.webp",
+   "nor": "tex/asphalt_nor.webp",
+   "arm": "tex/asphalt_arm.webp",
+   "m": 4
+  },
+  "floorwood": {
+   "col": "tex/floorwood_col.webp",
+   "nor": "tex/floorwood_nor.webp",
+   "arm": "tex/floorwood_arm.webp",
+   "m": 2.2
+  },
+  "floorwood2": {
+   "col": "tex/floorwood2_col.webp",
+   "nor": "tex/floorwood2_nor.webp",
+   "arm": "tex/floorwood2_arm.webp",
+   "m": 2.2
+  },
+  "floortile": {
+   "col": "tex/floortile_col.webp",
+   "nor": "tex/floortile_nor.webp",
+   "arm": "tex/floortile_arm.webp",
+   "m": 1.6
+  },
+  "lino": {
+   "col": "tex/lino_col.webp",
+   "nor": "tex/lino_nor.webp",
+   "arm": "tex/lino_arm.webp",
+   "m": 1.6
+  },
+  "carpet": {
+   "col": "tex/carpet_col.webp",
+   "nor": "tex/carpet_nor.webp",
+   "arm": "tex/carpet_arm.webp",
+   "m": 1.6
+  },
+  "ceil": {
+   "col": "tex/ceil_col.webp",
+   "nor": "tex/ceil_nor.webp",
+   "arm": "tex/ceil_arm.webp",
+   "m": 2.5
+  },
+  "plaster": {
+   "col": "tex/plaster_col.webp",
+   "nor": "tex/plaster_nor.webp",
+   "arm": "tex/plaster_arm.webp",
+   "m": 2
+  },
+  "damaged": {
+   "col": "tex/damaged_col.webp",
+   "nor": "tex/damaged_nor.webp",
+   "arm": "tex/damaged_arm.webp",
+   "m": 2.4
+  },
+  "wood": {
+   "col": "tex/wood_col.webp",
+   "nor": "tex/wood_nor.webp",
+   "arm": "tex/wood_arm.webp",
+   "m": 1.2
+  },
+  "wooddark": {
+   "col": "tex/wooddark_col.webp",
+   "nor": "tex/wooddark_nor.webp",
+   "arm": "tex/wooddark_arm.webp",
+   "m": 1.2
+  },
+  "trimw": {
+   "col": "tex/trimw_col.webp",
+   "nor": "tex/trimw_nor.webp",
+   "arm": "tex/trimw_arm.webp",
+   "m": 1.4
+  },
+  "metal": {
+   "col": "tex/metal_col.webp",
+   "nor": "tex/metal_nor.webp",
+   "arm": "tex/metal_arm.webp",
+   "m": 1.2
+  },
+  "rust": {
+   "col": "tex/rust_col.webp",
+   "nor": "tex/rust_nor.webp",
+   "arm": "tex/rust_arm.webp",
+   "m": 1.6
+  }
+ },
+ "hdri": "hdri/cobblestone_street_night_1k.hdr",
+ "bytes": 22817738
+}

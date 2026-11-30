@@ -303,7 +303,9 @@ export function textTexture(text, kind, color = 0xffffff) {
 }
 
 // Standard material whose textures are mapped in world space (boxes of any size share one material).
-function ws(params, metres) {
+// rough: 'puddle' reads the roughness map at a large scale (wet patches on the street), 'map' at the colour map's scale
+// (a photographed AO/roughness/metal map, Epic)
+export function ws(params, metres, rough = 'puddle') {
   if (params.map && params.bump) {
     const src = params.bumpMap || params.map, n = NORM.get(src);
     if (n) { params.normalMap = n; params.normalScale = new THREE.Vector2(1, 1).multiplyScalar(Math.min(1.6, Math.max(0.25, params.bump * 0.32))); delete params.bumpMap; }
@@ -334,12 +336,18 @@ function ws(params, metres) {
           vNormalMapUv = vMapUv;
         #endif
         #ifdef USE_ROUGHNESSMAP
-          vRoughnessMapUv = wuv * 0.09;
+          vRoughnessMapUv = ${rough === 'map' ? 'vMapUv' : 'wuv * 0.09'};
+        #endif
+        #ifdef USE_METALNESSMAP
+          vMetalnessMapUv = vMapUv;
+        #endif
+        #ifdef USE_AOMAP
+          vAoMapUv = vMapUv;
         #endif
       }
       #endif`);
   };
-  m.customProgramCacheKey = () => 'ws' + sc;
+  m.customProgramCacheKey = () => 'ws' + sc + rough;
   return m;
 }
 

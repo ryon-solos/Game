@@ -7,8 +7,9 @@ import { Player } from './player.js';
 import { MonsterView } from './monster.js';
 import { MinionView } from './minion.js';
 import { Avatar, makeViewHands } from './avatar.js';
-import { Post, Debris, FX_LAYER } from './fx.js';
+import { Post, Debris, FX_LAYER, Rain, VOL_LIGHTS } from './fx.js';
 import { Narrator } from './narration.js';
+import { epicAssets, epicMaterials, epicHeld, releaseEpicGPU } from './epic.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const _v = new THREE.Vector3(), _d = new THREE.Vector3();
@@ -25,6 +26,9 @@ const _v = new THREE.Vector3(), _d = new THREE.Vector3();
 export const QUALITY = {
   low: { pr: 0.75, prCap: 1, dynMin: 0.55, dynMax: 1, shadow: 1024, shadowRange: 34, pshadow: 0, pshadowSize: 256, torchShadow: false, bloom: false, ao: false, smaa: false, env: false, tex: 0.5, aniso: 1, bump: false, normal: false, round: 0, seg: 7, lights: 4, debris: 220, ash: 160, detail: 30, moonEvery: 4, pEvery: 4, sharpen: 0 },
   medium: { pr: 1, prCap: 1.5, dynMin: 0.6, dynMax: 1, shadow: 2048, shadowRange: 46, pshadow: 1, pshadowSize: 512, torchShadow: false, bloom: true, ao: false, smaa: true, env: true, tex: 1, aniso: 4, bump: true, normal: true, round: 1, seg: 10, lights: 6, debris: 500, ash: 400, detail: 52, moonEvery: 3, pEvery: 3, sharpen: 0.2 },
+  // Epic: High plus real models and photographed materials (epic.js), light scattering in the fog, a torch beam,
+  // rain and lightning, a 4K moon shadow. Built for a strong graphics card.
+  epic: { pr: 1, prCap: 2, dynMin: 0.7, dynMax: 1.4, shadow: 4096, shadowRange: 56, pshadow: 1, pshadowSize: 1024, torchShadow: true, bloom: true, ao: true, aoHalf: true, smaa: true, env: true, tex: 2, aniso: 16, bump: true, normal: true, round: 2, seg: 16, lights: 10, debris: 1000, ash: 0, detail: 72, moonEvery: 3, pEvery: 2, sharpen: 0.3, epic: true, vol: true, rain: true },
   high: { pr: 1, prCap: 2, dynMin: 0.7, dynMax: 1.3, shadow: 2048, shadowRange: 52, pshadow: 1, pshadowSize: 1024, torchShadow: true, bloom: true, ao: true, aoHalf: true, smaa: true, env: true, tex: 2, aniso: 16, bump: true, normal: true, round: 2, seg: 14, lights: 8, debris: 800, ash: 700, detail: 90, moonEvery: 2, pEvery: 2, sharpen: 0.35 },
 };
 
@@ -62,7 +66,8 @@ THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
   float fogFactor = 1.0 - exp(-fogAmt * fogAmt * 0.9 - fogAmt * 0.12);
   gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, clamp(fogFactor, 0.0, 1.0));
 #endif`;
-const MOON_OFF = new THREE.Vector3(-40, 60, -34);   // from what it lights to the moon
+const MOON_OFF = new THREE.Vector3(-40, 60, -34);
+const FLASH_SKY = new THREE.Color(0x8fa6c8);   // from what it lights to the moon
 
 export class Game {
   constructor({ canvas, settings, sound, hud }) {
@@ -79,15 +84,21 @@ export class Game {
 
     this.T = makeTextures(q);
     this.M = makeMaterials(this.T, q);
-    // image-based ambient light and reflections from a dim night sky: wet asphalt, glass and metal pick it up
+    // Epic: photographed surfaces and real models, when they loaded (main.js fetches them first)
+    this.A = q.epic ? epicAssets() : null;
+    if (this.A) epicMaterials(this.M, this.T, this.A, Math.min(16, r.capabilities.getMaxAnisotropy()));
+    // image-based ambient light and reflections from a dim night sky: wet asphalt, glass and metal pick it up.
+    // Epic uses a photographed night street (Poly Haven) instead of the painted sky.
     if (q.env) {
       const pm = new THREE.PMREMGenerator(r);
-      scene.environment = pm.fromEquirectangular(this.T.sky).texture; scene.environmentIntensity = 0.55;
+      const hdr = this.A && this.A.hdr;
+      scene.environment = pm.fromEquirectangular(hdr || this.T.sky).texture; scene.environmentIntensity = hdr ? 0.32 : 0.55;
+      if (hdr) scene.environmentRotation = new THREE.Euler(0, 1.2, 0);
       pm.dispose();
     }
 
     // moonlight + sky fill
-    scene.add(new THREE.HemisphereLight(0x5f86a8, 0x1c1814, q.env ? 1.15 : 1.7));
+    const hemi = this.hemi = new THREE.HemisphereLight(0x5f86a8, 0x1c1814, q.env ? 1.15 : 1.7); scene.add(hemi); this.hemiI = hemi.intensity;
     const moon = this.moon = new THREE.DirectionalLight(0x8fb2e0, 2.6);
     moon.position.set(20, 60, -34); moon.target.position.set(60, 0, 0); scene.add(moon, moon.target);
     if (q.shadow) {
@@ -112,6 +123,9 @@ export class Game {
     this.flash = new THREE.PointLight(0xffc080, 0, 14); this.flash.position.set(0.2, -0.1, -0.8); cam.add(this.flash);
 
     this.post = new Post(r, scene, cam, q);
+    // Epic weather: rain (made with the street, it needs the roofs) and lightning with thunder after it
+    this.rainFx = null; this.storm = { t: 14 + Math.random() * 20, f: 0, seq: null, k: 0 };
+    this.sound.setRain(!!(q.rain && this.post.vol));
 
     // drifting ash
     const N = q.ash, pos = new Float32Array(N * 3);
@@ -121,7 +135,7 @@ export class Game {
     this.ash.frustumCulled = false; this.ash.layers.set(FX_LAYER); scene.add(this.ash);
 
     this.world = null; this.W = null; this.seed = null;
-    this.monster = new MonsterView(scene, this.T); this.monster.setVisible(false);
+    this.monster = new MonsterView(scene, this.T, !!q.epic); this.monster.setVisible(false);
     this.monster.onStep = (x, z, hand) => this.monsterStep(x, z, hand);
     this.minions = new Map(); this.skitT = 0; this.taking = null; this.eaten = null; this.hidden = false;
     this.avatars = new Map();
@@ -139,6 +153,8 @@ export class Game {
 
     // first-person arms: torch in the left hand, pistol in the right
     this.hands = makeViewHands(); cam.add(this.hands.group);
+    const torchModel = this.A && epicHeld('small_plastic_torch', 0.23);
+    if (torchModel) { torchModel.rotation.x = -Math.PI / 2; torchModel.position.y = 0.028; this.hands.useTorchModel(torchModel); }   // (lens at +z in the file)
 
     // dynamic resolution
     this.dyn = { scale: 1, ceil: q.dynMax, acc: 0, n: 0, cool: 0, warm: 3, fps: 0 };
@@ -305,10 +321,15 @@ export class Game {
     if (this.world) { this.world.dispose(); this.debris.dispose(); if (this.viewGun) this.hands.right.remove(this.viewGun); }
     this.seed = seed;
     this.W = genWorld(seed);
-    this.world = new WorldView(this.scene, this.W, this.M, this.T, this.q);
+    this.world = new WorldView(this.scene, this.W, this.M, this.T, this.q, this.A);
     this.debris = new Debris(this.scene, this.M.rubble, this.T.soft, this.world.col, this.q.debris, this.q.round ? this.world.roundGeo : null);
     this.player = new Player(this.world.col);
-    this.viewGun = this.world.makeGun(); this.viewGun.scale.setScalar(0.62); this.viewGun.position.set(0, 0.03, -0.1); this.hands.right.add(this.viewGun);
+    const pistol = this.A && epicHeld('service_pistol', 0.21);
+    if (pistol) { pistol.rotation.y = Math.PI / 2; pistol.position.set(0, 0.035, -0.12); this.viewGun = pistol; }   // (its muzzle points along +x in the file)
+    else { this.viewGun = this.world.makeGun(); this.viewGun.scale.setScalar(0.62); this.viewGun.position.set(0, 0.03, -0.1); }
+    this.hands.right.add(this.viewGun);
+    if (this.rainFx) { this.rainFx.dispose(); this.rainFx = null; }
+    if (this.q.rain && this.post.vol) this.rainFx = new Rain(this.scene, this.post.vol, K, this.W.buildings.map((b) => b.roofY));
     this.removeGhost();
     this.prewarm(); this.dyn.warm = 3;
   }
@@ -651,6 +672,7 @@ export class Game {
       if ((this.moonN = (this.moonN + 1) % this.q.moonEvery) === 0) this.moon.shadow.needsUpdate = true;
     }
     this.blackout = Math.max(0, (this.blackout || 0) - dt * 0.5);
+    if (this.post.vol) this.epicFrame(dt);
     const bright = !this.attract && this.cheat('bright');
     this.renderer.toneMappingExposure = this.attract ? 2.7 : bright ? 4 : 1.2;   // the menu shows the street off; the game keeps it dark
     this.post.render(dt, { hurt: this.hurtFx, fear: this.fear, warp: this.warp, gamma: set.gamma * (this.attract ? 1.55 : bright ? 1.7 : 1) * (1 - this.blackout * 0.85), dead: this.alive || !playing || this.eaten ? 0 : 0.6 });
@@ -658,6 +680,50 @@ export class Game {
 
     this.hudT -= dt;
     if (this.hudT <= 0 && this.world && !this.attract) { this.hudT = 0.1; this.updateHud(); }
+  }
+
+  // Epic, every frame: lightning, the rain, and the lights the volumetric pass scatters in the fog
+  epicFrame(dt) {
+    const S = this.storm, cam = this.camera;
+    // lightning: a stutter of flashes over a second, the thunder a few seconds later
+    S.t -= dt;
+    if (S.t <= 0) {
+      S.t = 25 + Math.random() * 45; S.k = 0;
+      S.seq = [[0, 0.9], [0.07, 0.15], [0.15, 1], [0.24, 0.3], [0.5, 0.55], [0.62, 0.05], [1.1, 0]].map(([a, b]) => [a, b * (0.6 + Math.random() * 0.4)]);
+      this.sound.thunder(1.2 + Math.random() * 3.5, 0.6 + Math.random() * 0.4);
+    }
+    if (S.seq) {
+      S.k += dt;
+      let f = 0;
+      for (let i = 0; i < S.seq.length - 1; i++) if (S.k >= S.seq[i][0] && S.k < S.seq[i + 1][0]) f = S.seq[i][1];
+      if (S.k > S.seq[S.seq.length - 1][0]) S.seq = null;
+      S.f = f;
+    } else S.f = 0;
+    const lit = S.f * (this.indoors ? 0.45 : 1);
+    this.hemi.intensity = this.hemiI + lit * 9;
+    this.moon.intensity = 2.6 + lit * 30;
+    if (lit > 0.05 && this.q.shadow) this.moon.shadow.needsUpdate = true;
+    if (!this.bg0) this.bg0 = this.scene.background.clone();
+    this.scene.background.copy(this.bg0).lerp(FLASH_SKY, lit * 0.6);
+    // the lights: the brightest few, by how much they reach the camera
+    const v = this.post.vol.uniforms, k = this.scene.fog.far * 0.08, cp = cam.position, cands = [];
+    const add = (L) => { if (!L || L.intensity <= 0.01) return; const p = L.getWorldPosition(new THREE.Vector3()); cands.push({ L, p, s: L.intensity / (p.distanceToSquared(cp) + 6) }); };
+    if (this.world) for (const L of this.world.pool) add(L);
+    if (this.monster.group.visible) { add(this.monster.heartLight); add(this.monster.mouthLight); }
+    add(this.flash);
+    cands.sort((a, b) => b.s - a.s);
+    for (let i = 0; i < VOL_LIGHTS; i++) {
+      const c = cands[i];
+      if (!c) { v.lCol.value[i].set(0, 0, 0); continue; }
+      v.lPos.value[i].set(c.p.x, c.p.y, c.p.z, c.L.distance || 20);
+      v.lCol.value[i].set(c.L.color.r, c.L.color.g, c.L.color.b).multiplyScalar(c.L.intensity * k);
+    }
+    const T = this.torch;
+    T.getWorldPosition(v.tPos.value); T.target.getWorldPosition(_d); v.tDir.value.subVectors(_d, v.tPos.value).normalize();
+    v.tCol.value.set(T.color.r, T.color.g, T.color.b).multiplyScalar(T.intensity * k * 1.1);
+    v.tCos.value.set(Math.cos(T.angle), Math.cos(T.angle * (1 - T.penumbra)));
+    v.tRange.value = T.distance; v.rain.value = this.rainFx && !this.indoors ? 1 : 0;
+    if (this.rainFx) this.rainFx.update(dt, cp, lit);
   }
 
   // what the thing says, unprompted: at the start of the night, when it wakes from a stun, while its hand is
@@ -834,12 +900,15 @@ export class Game {
     for (const f of this.unbind || []) f();
     if (this.world) this.world.dispose();
     if (this.debris) this.debris.dispose();
+    if (this.rainFx) this.rainFx.dispose();
+    this.sound.setRain(false);
     this.removeGhost();
     // free what lives on the graphics card: render targets, shadow maps, textures, the sky's light probe
     this.post.dispose();
     if (this.scene.environment) this.scene.environment.dispose();
     for (const t of Object.values(this.T)) if (t && t.dispose) t.dispose();
     for (const m of Object.values(this.M)) if (m && m.dispose) m.dispose();
+    if (this.A) releaseEpicGPU();
     this.scene.traverse((o) => { if (o.isLight && o.shadow && o.shadow.map) o.shadow.map.dispose(); });
     // the next renderer gets this same WebGL context: hand it back with texture uploads unflipped, or the new
     // renderer's placeholder 3D textures fail to upload
