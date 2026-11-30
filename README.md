@@ -139,6 +139,7 @@ when you look back, and a torch that gutters when it is close.
 | Low | weak laptops, integrated graphics | 75% resolution, small textures, flat surfaces, a 1024 moon shadow round the player, 4 live lights, flat-edged geometry, interiors drawn only close by |
 | Medium | an ordinary PC | full resolution, normal-mapped surfaces, a 2048 moon shadow round the player, bloom, anti-aliasing, reflections, sharpening, one shadow-casting lamp |
 | High | a real graphics card | large textures with 16x anisotropic filtering, half-resolution ambient occlusion, torch shadows, stronger sharpening, the most rubble; supersamples up to 1.3x when there is headroom |
+| Epic | a strong graphics card (roughly GTX 1070 / RX 580 and up, 4 GB of video memory) | everything in High, plus real scanned models and photographed surfaces (below), light that hangs in the fog around every lamp and the monster's glowing heart, a torch beam through drifting dust with a real reflector pattern, rain lit by the lamps and the torch, lightning with thunder after it, a 4K moon shadow, a wet glossy hide on the monster |
 
 Every tier uses **dynamic resolution**: once a second it checks the frame rate, drops the render scale when it
 falls under about 50 fps and creeps back up when there is room, so the game holds its frame rate instead of
@@ -148,6 +149,27 @@ shadow map follows the player instead of covering the whole street, which makes 
 for the same cost. Shaders are compiled while the menu loads, so nothing hitches the first time it comes into view.
 
 The game starts on Medium; change it under Settings. From the menu the street is rebuilt at once; changed mid-game, it applies when you return to the menu.
+
+#### Epic: real models and materials
+
+Epic swaps the game's box-built furniture, lamps, cars and clutter for real 3D scans from
+[Poly Haven](https://polyhaven.com): beds, sofas, armchairs, tables and chairs, shelves, bookcases, dressers,
+televisions, a grandfather clock, a wheelchair, crates, boxes and barrels, chandeliers, cast-iron street lamps,
+covered cars, bins, hydrants, road barriers and air-conditioning units, with suitcases, crutches, a gas mask on
+a hook, bottles, tins, vases, clocks and pictures left about the flats. Brick, plaster, concrete, asphalt, wood
+floors, tiles and carpet become photographed materials (colour, normal and roughness maps) with large-scale tone
+variation so they do not visibly repeat, and window sills streak the fronts with grime. Everything is
+**CC0 (public domain)**; [public/assets/epic/CREDITS.md](public/assets/epic/CREDITS.md) lists every asset.
+
+- The files (about 22 MB: WebP textures, meshopt-compressed models) are fetched once when you pick Epic, with a
+  progress bar; the server lets the browser keep them for a week. The other settings never download them.
+- The models are dressing only: collisions, breakage and the simulation are exactly the same on every setting, so
+  players on different settings play the same game together. When something breaks, its model goes and the
+  rubble flies as usual.
+- If the files cannot be loaded, Epic keeps its lighting, rain and fog and uses the game's own materials.
+- To rebuild them (only needed to change the selection): `npm i --no-save @gltf-transform/core@4
+  @gltf-transform/extensions@4 @gltf-transform/functions@4 sharp meshoptimizer`, then `npm run assets:epic`.
+  The list is in `scripts/epic-sources.mjs`.
 
 ### Sound
 
@@ -206,7 +228,9 @@ play.sh / play.bat   update from GitHub and run locally
 render.yaml          Render (server) deployment
 netlify.toml         Netlify (static front-end) deployment
 .github/workflows/   GitHub Pages deployment of the static front-end; "Fetch game audio" (commits the sounds)
-scripts/             static build, audio download (fetch-audio.mjs) and its source list (audio-sources.mjs)
+scripts/             static build, audio download (fetch-audio.mjs) and its source list (audio-sources.mjs),
+                     Epic asset build (fetch-epic-assets.mjs) and its source list (epic-sources.mjs)
+public/assets/epic/  Epic models, textures and night sky (CC0, Poly Haven) and their credits
 public/audio/        downloaded sounds and their credits (made by npm run audio)
 public/config.js     address of the multiplayer server for static hosting
 shared/world.js      deterministic street generator (runs on server and client)

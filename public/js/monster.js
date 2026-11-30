@@ -55,7 +55,7 @@ export class MonsterView {
     // wet hide with veins that glow in time with its heart
     const skinP = { map: T && T.flesh, bumpMap: T && T.flesh, bumpScale: 3.5, color: 0x70666a, roughness: 0.26, metalness: 0.12, emissiveMap: T && T.veins, emissive: 0xff2a10, emissiveIntensity: 0.6 };
     const skin = this.skin = epic
-      ? new THREE.MeshPhysicalMaterial(Object.assign(skinP, { roughness: 0.42, metalness: 0.05, clearcoat: 0.85, clearcoatRoughness: 0.18, sheen: 0.6, sheenColor: new THREE.Color(0x5a2a2a), sheenRoughness: 0.35, emissiveIntensity: 0.75 }))
+      ? new THREE.MeshPhysicalMaterial(Object.assign(skinP, { roughness: 0.55, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.45, sheen: 0.9, sheenColor: new THREE.Color(0x7a3030), sheenRoughness: 0.5, emissiveIntensity: 0.75 }))
       : new THREE.MeshStandardMaterial(skinP);
     const bone = new THREE.MeshStandardMaterial({ color: 0xa9a48e, roughness: 0.5 });
     const skullM = new THREE.MeshStandardMaterial({ color: 0xcbc4ae, roughness: 0.55, emissive: 0x1c1810, bumpMap: T && T.flesh, bumpScale: 1.2 });

@@ -106,7 +106,8 @@ for (const [key, [rp, id, metres]] of Object.entries(TEXTURES)) {
   const dir = checkout(rp, Object.values(src).filter(Boolean));
   for (const k of ['col', 'nor', 'arm']) {
     if (!src[k]) continue;
-    await sharp(path.join(dir, src[k])).resize(1024, 1024, { fit: 'fill' }).webp({ quality: k === 'nor' ? 90 : 80 }).toFile(path.join(OUT, outs[k]));
+    const px = k === 'arm' ? 512 : 1024;   // occlusion/roughness/metal is soft detail: half the size, a quarter of the memory
+    await sharp(path.join(dir, src[k])).resize(px, px, { fit: 'fill' }).webp({ quality: k === 'nor' ? 90 : 80 }).toFile(path.join(OUT, outs[k]));
   }
   manifest.tex[key] = { col: outs.col, nor: outs.nor, arm: src.arm ? outs.arm : null, m: metres };
   console.log(`texture ${key.padEnd(12)} ${id}`);

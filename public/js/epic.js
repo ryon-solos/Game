@@ -8,6 +8,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { ws } from './textures.js';
 
 const BASE = './assets/epic/';
+const K_FRONT = 8;   // |z| of the building fronts (shared/world.js K.FRONT)
 let assets = null, loading = null;
 export const epicAssets = () => assets;
 
@@ -76,7 +77,7 @@ export function epicMaterials(M, T, A, aniso) {
     const old = M[k], col = old.userData.col;
     const p = { map: prep(s.col), normalMap: prep(s.nor), color: tint, roughness: 1, metalness: 0 };
     if (s.arm) { p.aoMap = prep(s.arm); p.aoMapIntensity = 1; p.roughnessMap = s.arm; p.metalnessMap = s.arm; p.metalness = 1; }
-    M[k] = ws(p, s.m, 'map');
+    M[k] = ws(p, s.m, 'map', true);
     M[k].userData.col = col;
     old.dispose();
   }
@@ -84,7 +85,7 @@ export function epicMaterials(M, T, A, aniso) {
   const a = tex.asphalt;
   if (a && a.col) {
     const col = M.asphalt.userData.col; M.asphalt.dispose();
-    M.asphalt = ws({ map: prep(a.col), normalMap: prep(a.nor), aoMap: a.arm ? prep(a.arm) : undefined, roughnessMap: T.puddle, roughness: 1, metalness: 0.04, color: 0xd0d4d8 }, a.m, 'puddle');
+    M.asphalt = ws({ map: prep(a.col), normalMap: prep(a.nor), aoMap: a.arm ? prep(a.arm) : undefined, roughnessMap: T.puddle, roughness: 1, metalness: 0.04, color: 0xd0d4d8 }, a.m, 'puddle', true);
     M.asphalt.userData.col = col;
   }
   // wallpapers keep their printed patterns, over real plaster relief
@@ -112,7 +113,7 @@ export function epicMaterials(M, T, A, aniso) {
 //   m: model, at: [a0, a1, b0, b1] the part's rectangle in the piece's frame (a along the wall, b out from it;
 //   default the whole footprint), h: exact height, hmax: tallest it may be, y: height it stands at,
 //   face: which way its front looks ('b' out into the room, '-b' at the wall, 'a', '-a'), keep: never stretch.
-const RULES = {
+export const RULES = {
   bed: [[{ m: 'GothicBed_01' }], [{ m: 'old_bed_frame', hmax: 1.25 }]],
   sofa: [[{ m: 'Sofa_01', hmax: 0.95 }], [{ m: 'sofa_02', hmax: 0.9 }], [{ m: 'sofa_03', hmax: 1.0 }]],
   armchair: [[{ m: 'ArmChair_01', hmax: 1.15 }], [{ m: 'GreenChair_01', hmax: 1.12 }], [{ m: 'Rockingchair_01', hmax: 1.12 }], [{ m: 'modern_arm_chair_01', hmax: 1.1 }]],
@@ -195,8 +196,7 @@ export class EpicModels {
       const depth = sz.z * sz2, am = (a0 + a1) / 2;
       let bm = (b0 + b1) / 2;
       if (face === 'b') bm = b0 + depth / 2; else if (face === '-b') bm = b1 - depth / 2;
-      const am2 = face === 'a' ? (a0 + a1) / 2 : face === '-a' ? (a0 + a1) / 2 : am;
-      const x = L.o[0] + L.a[0] * am2 + L.b[0] * bm, z = L.o[1] + L.a[1] * am2 + L.b[1] * bm;
+      const x = L.o[0] + L.a[0] * am + L.b[0] * bm, z = L.o[1] + L.a[1] * am + L.b[1] * bm;
       this.add(p.m, g, x, y, z, dir[0], dir[1], sx, sy, sz2, io, ch);
     }
     return true;
@@ -235,6 +235,97 @@ export class EpicModels {
     return false;
   }
 
+  // The flats were sparse: things left lying along the walls, on the furniture, hung on the walls. Visual only
+  // (no colliders), kept close to the walls and away from doors and furniture; the same on every client.
+  clutter() {
+    const W = this.view.W, A = this.A, chunkOf = (x) => Math.max(-1, Math.min(5, Math.floor(x / 24)));
+    const FLOOR = ['vintage_suitcase', 'vintage_crutches_01', 'rubber_boots', 'medical_box', 'wooden_bucket_01', 'metal_jerrycan', 'wine_bottles_01', 'cardboard_box_01', 'antique_ceramic_vase_01', 'trashbag'].filter((k) => A.models[k]);
+    const TOP = ['russian_food_cans_01', 'standing_picture_frame_01', 'mantel_clock_01', 'Camera_01', 'antique_ceramic_vase_01', 'wine_bottles_01', 'medical_box'].filter((k) => A.models[k]);
+    const WALL = ['hanging_picture_frame_01', 'hanging_picture_frame_02', 'fancy_picture_frame_01', 'ornate_mirror_01', 'old_gas_mask'].filter((k) => A.models[k]);
+    if (!FLOOR.length) return;
+    const byFlat = new Map();
+    for (const [g, e] of Object.entries(W.brk)) if (e.flat >= 0 && (e.kind === 'furn' || e.kind === 'closet')) { let l = byFlat.get(e.flat); if (!l) byFlat.set(e.flat, (l = [])); l.push([g, e]); }
+    const walls = Object.entries(W.brk).filter(([, e]) => e.kind === 'wall' || e.kind === 'stairwall');
+    const wallAt = (x, y, z) => { for (const [g, e] of walls) if (x > e.x0 - 0.05 && x < e.x1 + 0.05 && y > e.y0 && y < e.y1 && z > e.z0 - 0.2 && z < e.z1 + 0.2) return g; return null; };
+    for (const f of W.flats) {
+      if (f.roof || !f.rooms) continue;
+      const furn = byFlat.get(f.id) || [], doors = W.doors.filter((d) => Math.abs(d.y - f.y0) < 1);
+      const busy = furn.map(([, e]) => [e.x0 - 0.15, e.x1 + 0.15, e.z0 - 0.15, e.z1 + 0.15]);
+      const n0 = f.theme === 'hoard' ? 7 : f.theme === 'empty' ? 4 : f.theme === 'ritual' ? 1 : 3;
+      f.rooms.forEach((r, ri) => {
+        const H = (k) => hash(`${f.id}:${ri}:${k}`) / 4294967296;
+        // which walls are inside walls (not the street front with its windows)
+        const front = f.side > 0 ? r.z0 : r.z1, outer = (z) => Math.abs(z - front) < 0.05 && r.front;
+        const edges = [[r.x0, r.z0, r.x1, r.z0, 0, 1], [r.x0, r.z1, r.x1, r.z1, 0, -1], [r.x0, r.z0, r.x0, r.z1, 1, 0], [r.x1, r.z0, r.x1, r.z1, -1, 0]].filter((q) => !(q[4] === 0 && outer(q[1])));
+        let placed = 0;
+        for (let k = 0; k < n0 * 3 && placed < n0; k++) {
+          const key = FLOOR[(H('m' + k) * FLOOR.length) | 0], sz = this.size(key), ed = edges[(H('e' + k) * edges.length) | 0];
+          const len = Math.hypot(ed[2] - ed[0], ed[3] - ed[1]), rad = Math.max(sz.x, sz.z) / 2;
+          if (len < 2 * rad + 0.6) continue;
+          const t = 0.3 + rad + H('t' + k) * (len - 0.6 - 2 * rad), ux = (ed[2] - ed[0]) / len, uz = (ed[3] - ed[1]) / len;
+          const inset = sz.z / 2 + 0.06, x = ed[0] + ux * t + ed[4] * inset, z = ed[1] + uz * t + ed[5] * inset;
+          const box = [x - rad, x + rad, z - rad, z + rad];
+          if (busy.some((b) => box[0] < b[1] && box[1] > b[0] && box[2] < b[3] && box[3] > b[2])) continue;
+          if (doors.some((d) => Math.hypot(d.cx - x, d.cz - z) < 1.3)) continue;
+          busy.push(box); placed++;
+          const yaw = (H('y' + k) - 0.5) * 0.7, fx = ed[4] * Math.cos(yaw) - ed[5] * Math.sin(yaw), fz = ed[5] * Math.cos(yaw) + ed[4] * Math.sin(yaw);
+          this.add(key, null, x, f.y0, z, fx, fz, 1, 1, 1, 'i', chunkOf(x));
+        }
+        // one thing on a wall: a picture, a mirror, a gas mask on a hook
+        if (WALL.length && H('w') < 0.55) {
+          const ed = edges[(H('we') * edges.length) | 0], len = Math.hypot(ed[2] - ed[0], ed[3] - ed[1]);
+          if (len > 1.6) {
+            const key = WALL[(H('wm') * WALL.length) | 0], sz = this.size(key), t = 0.6 + H('wt') * (len - 1.2);
+            const ux = (ed[2] - ed[0]) / len, uz = (ed[3] - ed[1]) / len, x = ed[0] + ux * t + ed[4] * 0.02, z = ed[1] + uz * t + ed[5] * 0.02;
+            const mask = key === 'old_gas_mask', y = f.y0 + (mask ? 1.85 - A.models[key].max.y : 1.55 - (A.models[key].max.y + A.models[key].min.y) / 2);
+            if (!doors.some((d) => Math.hypot(d.cx - x, d.cz - z) < 1.0)) this.add(key, wallAt(x, f.y0 + 1.5, z), x, y, z, ed[4], ed[5], 1, 1, 1, 'i', chunkOf(x));
+          }
+        }
+      });
+      // small things on the furniture tops
+      for (const [g, e] of furn) {
+        const L = e.lf;
+        if (!L || !L.top || L.top < 0.4 || L.top > 1.3 || e.name === 'tv' || hash(g + 't') % 3 === 0) continue;
+        const key = TOP[hash(g + 'k') % TOP.length], sz = this.size(key);
+        if (sz.x > L.w * 0.8 || sz.z > L.d * 0.8) continue;
+        const a = L.w * (0.25 + (hash(g + 'a') % 50) / 100), b = Math.min(L.d - sz.z / 2 - 0.05, Math.max(sz.z / 2 + 0.05, L.d * 0.4));
+        const x = L.o[0] + L.a[0] * a + L.b[0] * b, z = L.o[1] + L.a[1] * a + L.b[1] * b;
+        this.add(key, g, x, L.y + L.top, z, L.b[0], L.b[1], 1, 1, 1, 'i', chunkOf(x));
+      }
+    }
+  }
+
+  // Weathering on the fronts: dirt streaked down from every window sill, damp rising along the ground floor.
+  grime() {
+    const W = this.view.W, V = this.view;
+    const cv = document.createElement('canvas'); cv.width = 128; cv.height = 256;
+    const x = cv.getContext('2d'); x.clearRect(0, 0, 128, 256);
+    let sd = 7; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 70; i++) {
+      const px = rnd() * 128, w = 1 + rnd() * 7, len = 60 + rnd() * 190, a = 0.15 + rnd() * 0.45;
+      const gr = x.createLinearGradient(0, 0, 0, len); gr.addColorStop(0, `rgba(255,255,255,${a})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      x.fillStyle = gr; x.fillRect(px, 0, w, len);
+    }
+    const band = x.createLinearGradient(0, 0, 0, 40); band.addColorStop(0, 'rgba(255,255,255,0.55)'); band.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = band; x.fillRect(0, 0, 128, 40);
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.NoColorSpace;
+    const mat = new THREE.MeshStandardMaterial({ color: 0x17130e, alphaMap: tex, transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide });
+    const quads = [];   // [g, x, y, z, w, h, side, flip]
+    for (const f of W.flats) for (const o of f.opens || []) if (!o.door && o.w) quads.push([o.g, o.x, o.sill - 0.08, f.side * K_FRONT - f.side * 0.012, o.w + 0.25, 1.7, f.side, false]);
+    for (const [g, e] of Object.entries(W.brk)) if (e.kind === 'facade' && e.y0 < 0.5 && e.x1 - e.x0 > 0.3) { const side = Math.sign(e.z0 + e.z1) || 1; quads.push([g, (e.x0 + e.x1) / 2, 0.1, side * K_FRONT - side * 0.012, e.x1 - e.x0, 0.9, side, true]); }
+    const geo = new THREE.PlaneGeometry(1, 1);
+    const im = new THREE.InstancedMesh(geo, mat, quads.length);
+    quads.forEach(([g, qx, qy, qz, w, h, side, flip], i) => {
+      // hangs down from the sill (or rises from the ground), facing the street
+      _q.setFromAxisAngle(UP, side > 0 ? Math.PI : 0);
+      const yc = flip ? qy + h / 2 : qy - h / 2;
+      _m.compose(_v.set(qx, yc, qz), _q, _s.set(w, flip ? -h : h, 1));
+      im.setMatrixAt(i, _m);
+      let l = this.byG.get(g); if (!l) this.byG.set(g, (l = [])); l.push({ mesh: im, index: i });
+    });
+    im.computeBoundingSphere(); im.receiveShadow = true;
+    V.group.add(im);
+  }
+
   // Build the instanced meshes. hide(e) hides one of the WorldView's box/prop instances.
   build(hide) {
     const V = this.view, W = V.W, shadows = V.q.shadow > 0, inner = V.q.pshadow > 0 || V.q.torchShadow;
@@ -253,17 +344,20 @@ export class EpicModels {
     for (const f of W.fixtures) {
       let ok = false;
       if (f.kind === 'chandelier') { const sz = this.size('Chandelier_02'); if (sz) { const s = 0.75 / sz.y; ok = this.add('Chandelier_02', null, f.x, f.y - sz.y * s - 0.02, f.z, 0, 1, s, s, s, 'i', chunkOf(f.x)); } }
+      else if (f.kind === 'aircon') { const sz = this.size('exterior_aircon_unit'); if (sz) { const s = 0.85 / sz.x; ok = this.add('exterior_aircon_unit', f.g, f.x, f.y, f.z - f.side * (sz.z * s / 2), 0, -f.side, s, s, s, 'o', chunkOf(f.x)); } }
       else if (f.kind === 'barrier') { const sz = this.size('concrete_road_barrier'); if (sz) { const s = 1.6 / sz.x; ok = this.add('concrete_road_barrier', null, f.x, 0, f.z, 1, 0, s, 0.9 / sz.y, s, 'o', chunkOf(f.x)); } }
       if (ok) for (const p of fxParts.get(f.id) || []) if (p.mesh) { hide(p); this.hidden++; }
     }
     // a few air-conditioning units hung on the fronts (they go when that piece of wall goes)
     for (const [g, e] of Object.entries(W.brk)) {
-      if (e.kind !== 'facade' || e.open !== undefined || e.x1 - e.x0 < 1.1 || e.y1 - e.y0 < 2 || e.y0 < 2 || hash(g) % 6) continue;
+      if (e.kind !== 'facade' || e.open !== undefined || e.x1 - e.x0 < 1.1 || e.y1 - e.y0 < 2 || e.y0 < 2 || hash(g) % 9) continue;
       const side = Math.sign(e.z0 + e.z1) || 1, zf = side > 0 ? e.z0 : e.z1, sz = this.size('exterior_aircon_unit');
       if (!sz) break;
       const s = Math.min(0.55, (e.x1 - e.x0 - 0.1) / sz.x);
       this.add('exterior_aircon_unit', g, (e.x0 + e.x1) / 2, e.y0 + 0.5, zf - side * (sz.z * s / 2 + 0.02), 0, -side, s, s, s, 'o', chunkOf(e.x0));
     }
+    this.clutter();
+    this.grime();
     // instanced meshes: one per model part per stretch of street
     for (const b of this.batches.values()) {
       const meshes = [];
@@ -293,4 +387,25 @@ export function epicHeld(key, length) {
   g.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
   const wrap = new THREE.Group(); wrap.add(g);
   return wrap;
+}
+
+// The pattern a real torch throws: a hot centre, a darker gap, the reflector's bright ring, a faint wide spill,
+// and the smudges of a scratched lens. Projected by the torch's spot light (Epic).
+export function torchCookie() {
+  const N = 256, cv = document.createElement('canvas'); cv.width = cv.height = N;
+  const x = cv.getContext('2d'), img = x.createImageData(N, N);
+  let sd = 11; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+  const blobs = Array.from({ length: 9 }, () => [rnd() * 0.8 + 0.1, rnd() * 0.8 + 0.1, 0.04 + rnd() * 0.1, 0.1 + rnd() * 0.15]);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const u = (i + 0.5) / N - 0.5, v = (j + 0.5) / N - 0.5, r = Math.hypot(u - 0.012, v + 0.01) * 2;   // a little off-centre
+    let b = Math.exp(-r * r * 26) * 0.95 + 0.42 * Math.exp(-Math.pow((r - 0.42) / 0.07, 2)) + 0.22 * Math.max(0, 1 - r) ** 1.6;
+    b *= r > 0.18 && r < 0.33 ? 0.8 : 1;
+    for (const [bx, by, br, bk] of blobs) { const d = Math.hypot(i / N - bx, j / N - by); if (d < br) b *= 1 - bk * (1 - d / br); }
+    b *= r < 1 ? 1 : 0;
+    const c = Math.max(0, Math.min(255, Math.round(255 * Math.min(1, b))));
+    const k = (j * N + i) * 4; img.data[k] = img.data[k + 1] = img.data[k + 2] = c; img.data[k + 3] = 255;
+  }
+  x.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
 }

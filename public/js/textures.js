@@ -305,7 +305,8 @@ export function textTexture(text, kind, color = 0xffffff) {
 // Standard material whose textures are mapped in world space (boxes of any size share one material).
 // rough: 'puddle' reads the roughness map at a large scale (wet patches on the street), 'map' at the colour map's scale
 // (a photographed AO/roughness/metal map, Epic)
-export function ws(params, metres, rough = 'puddle') {
+// macro: break up the tiling with large, slow variations in tone across the wall (Epic's photographed surfaces)
+export function ws(params, metres, rough = 'puddle', macro = false) {
   if (params.map && params.bump) {
     const src = params.bumpMap || params.map, n = NORM.get(src);
     if (n) { params.normalMap = n; params.normalScale = new THREE.Vector2(1, 1).multiplyScalar(Math.min(1.6, Math.max(0.25, params.bump * 0.32))); delete params.bumpMap; }
@@ -318,6 +319,18 @@ export function ws(params, metres, rough = 'puddle') {
   if (!params.map) return m;
   const sc = (1 / metres).toFixed(4);
   m.onBeforeCompile = (sh) => {
+    if (macro) {
+      sh.vertexShader = 'varying vec3 vWsp;\n' + sh.vertexShader;
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+        varying vec3 vWsp;
+        float mh(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+        float mn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(mix(mh(i), mh(i + vec3(1,0,0)), f.x), mix(mh(i + vec3(0,1,0)), mh(i + vec3(1,1,0)), f.x), f.y),
+                     mix(mix(mh(i + vec3(0,0,1)), mh(i + vec3(1,0,1)), f.x), mix(mh(i + vec3(0,1,1)), mh(i + vec3(1,1,1)), f.x), f.y), f.z); }`)
+        .replace('#include <map_fragment>', `#include <map_fragment>
+        { float n = mn(vWsp * 0.21) * 0.6 + mn(vWsp * 0.067 + 3.1) * 0.4;
+          diffuseColor.rgb *= mix(0.68, 1.12, n) * mix(vec3(1.0), vec3(1.04, 0.98, 0.92), mn(vWsp * 0.13 + 7.7)); }`);
+    }
     sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
       #ifdef USE_MAP
       {
@@ -328,7 +341,7 @@ export function ws(params, metres, rough = 'puddle') {
         wsp = modelMatrix * wsp;
         vec3 an = abs(normal);
         vec2 wuv = an.x > 0.5 ? wsp.zy : (an.y > 0.5 ? wsp.xz : wsp.xy);
-        vMapUv = wuv * ${sc};
+        vMapUv = wuv * ${sc};${macro ? '\n        vWsp = wsp.xyz;' : ''}
         #ifdef USE_BUMPMAP
           vBumpMapUv = vMapUv;
         #endif
@@ -347,7 +360,7 @@ export function ws(params, metres, rough = 'puddle') {
       }
       #endif`);
   };
-  m.customProgramCacheKey = () => 'ws' + sc + rough;
+  m.customProgramCacheKey = () => 'ws' + sc + rough + (macro ? 'm' : '');
   return m;
 }
 

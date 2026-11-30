@@ -14,6 +14,7 @@ const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon',
   '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.md': 'text/markdown; charset=utf-8',
+  '.glb': 'model/gltf-binary', '.gltf': 'model/gltf+json', '.hdr': 'image/vnd.radiance', '.wasm': 'application/wasm',
 };
 // url prefix -> directory on disk
 const MOUNTS = [
@@ -31,10 +32,18 @@ const server = http.createServer((req, res) => {
     if (!url.startsWith(prefix)) continue;
     const file = path.normalize(path.join(dir, url.slice(prefix.length)));
     if (!file.startsWith(dir + path.sep)) break;          // no path traversal
-    return fs.readFile(file, (err, data) => {
-      if (err) { res.writeHead(404); return res.end('Not found'); }
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
-      res.end(data);
+    return fs.stat(file, (serr, st) => {
+      if (serr || !st.isFile()) { res.writeHead(404); return res.end('Not found'); }
+      // code is revalidated every time (a 304 when unchanged); the big Epic models and textures are kept a week
+      const mod = st.mtime.toUTCString();
+      const head = { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Last-Modified': mod,
+        'Cache-Control': url.startsWith('/assets/') ? 'public, max-age=604800' : 'no-cache' };
+      const since = req.headers['if-modified-since'];
+      if (since && Date.parse(since) >= Math.floor(st.mtimeMs / 1000) * 1000) { res.writeHead(304, head); return res.end(); }
+      fs.readFile(file, (err, data) => {
+        if (err) { res.writeHead(404); return res.end('Not found'); }
+        res.writeHead(200, head); res.end(data);
+      });
     });
   }
   res.writeHead(404); res.end('Not found');

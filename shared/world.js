@@ -495,7 +495,7 @@ export function genWorld(seed) {
         facePiece(g, secs[k][0], o.u0, 0, FH); facePiece(g, o.u1, secs[k][1], 0, FH); facePiece(g, o.u0, o.u1, 0, o.y0); facePiece(g, o.u0, o.u1, o.y1, FH);
         cur = secs[k][1];
         const cu = (o.u0 + o.u1) / 2;
-        flat.opens.push({ x: wx(cu), y: y0 + (o.y0 + o.y1) / 2 + (o.door ? 0.3 : 0), z: wz(T / 2), g, k });
+        flat.opens.push({ x: wx(cu), y: y0 + (o.y0 + o.y1) / 2 + (o.door ? 0.3 : 0), z: wz(T / 2), g, k, w: o.w, sill: y0 + o.y0, door: !!o.door, side });
         // frame
         bx(o.u0 - 0.06, o.u0, y0 + o.y0, y0 + o.y1 + 0.06, -0.03, T + 0.05, 'trimw', { g, c: false, deco: 1 }); bx(o.u1, o.u1 + 0.06, y0 + o.y0, y0 + o.y1 + 0.06, -0.03, T + 0.05, 'trimw', { g, c: false, deco: 1 });
         bx(o.u0 - 0.06, o.u1 + 0.06, y0 + o.y1, y0 + o.y1 + 0.06, -0.03, T + 0.05, 'trimw', { g, c: false, deco: 1 });
@@ -544,7 +544,9 @@ export function genWorld(seed) {
             bx(o.u0 - 0.1, o.u1 + 0.1, y0 + 1.2, y0 + 1.36, T, T + 0.04, 'wood', { g, c: false, deco: 1 });
             bx(o.u0 - 0.1, o.u1 + 0.1, y0 + 1.75, y0 + 1.9, T, T + 0.04, 'wood', { g, c: false, deco: 1 });
           } else if (ex < 0.4 && f > 0) {   // air conditioner hanging under the sill
-            bx(cu - 0.4, cu + 0.4, y0 + o.y0 - 0.6, y0 + o.y0 - 0.1, -0.5, 0, 'fridge', { g, c: false, deco: 1 }); pr('cyl', cu, y0 + o.y0 - 0.35, -0.51, 0.4, 0.03, 0.4, 'black', { rx: Math.PI / 2, g });
+            const fx = `ac${W.fixtures.length}`;
+            W.fixtures.push({ kind: 'aircon', id: fx, x: wx(cu), y: y0 + o.y0 - 0.62, z: wz(-0.02), side, g });
+            bx(cu - 0.4, cu + 0.4, y0 + o.y0 - 0.6, y0 + o.y0 - 0.1, -0.5, 0, 'fridge', { g, c: false, deco: 1, fx }); pr('cyl', cu, y0 + o.y0 - 0.35, -0.51, 0.4, 0.03, 0.4, 'black', { rx: Math.PI / 2, g, fx });
           } else if (ex < 0.55) {            // window box of dead plants
             bx(o.u0, o.u1, y0 + o.y0 - 0.02, y0 + o.y0 + 0.16, -0.36, -0.12, 'wooddark', { g, c: false, deco: 1 });
             for (let q = o.u0 + 0.2; q < o.u1; q += 0.35) pr('sph', q, y0 + o.y0 + 0.24, -0.24, 0.3, 0.3, 0.26, 'bark', { g });

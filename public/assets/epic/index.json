@@ -736,6 +736,201 @@
     0.2231
    ]
   },
+  "vintage_suitcase": {
+   "file": "models/vintage_suitcase.glb",
+   "bytes": 168776,
+   "tris": 2312,
+   "min": [
+    -0.8029,
+    -0.0001,
+    -0.1265
+   ],
+   "max": [
+    0.8043,
+    0.5657,
+    0.1072
+   ]
+  },
+  "old_gas_mask": {
+   "file": "models/old_gas_mask.glb",
+   "bytes": 113016,
+   "tris": 2000,
+   "min": [
+    -0.1029,
+    -1.0047,
+    -0.1216
+   ],
+   "max": [
+    0.1053,
+    0.1192,
+    0.1864
+   ]
+  },
+  "vintage_crutches_01": {
+   "file": "models/vintage_crutches_01.glb",
+   "bytes": 104244,
+   "tris": 1500,
+   "min": [
+    -0.1294,
+    -0.0018,
+    -0.159
+   ],
+   "max": [
+    0.2542,
+    1.6028,
+    0.0438
+   ]
+  },
+  "rubber_boots": {
+   "file": "models/rubber_boots.glb",
+   "bytes": 80344,
+   "tris": 1500,
+   "min": [
+    -0.4444,
+    0.0004,
+    -0.1339
+   ],
+   "max": [
+    0.4444,
+    0.3724,
+    0.1313
+   ]
+  },
+  "medical_box": {
+   "file": "models/medical_box.glb",
+   "bytes": 110072,
+   "tris": 999,
+   "min": [
+    -0.2627,
+    0.0008,
+    -0.1722
+   ],
+   "max": [
+    0.2627,
+    0.0975,
+    0.1778
+   ]
+  },
+  "wooden_bucket_01": {
+   "file": "models/wooden_bucket_01.glb",
+   "bytes": 121228,
+   "tris": 1199,
+   "min": [
+    -0.1838,
+    0.0001,
+    -0.1696
+   ],
+   "max": [
+    0.1825,
+    0.5479,
+    0.1711
+   ]
+  },
+  "metal_jerrycan": {
+   "file": "models/metal_jerrycan.glb",
+   "bytes": 145464,
+   "tris": 1197,
+   "min": [
+    -0.1692,
+    0,
+    -0.0886
+   ],
+   "max": [
+    0.1798,
+    0.4549,
+    0.0831
+   ]
+  },
+  "wine_bottles_01": {
+   "file": "models/wine_bottles_01.glb",
+   "bytes": 185636,
+   "tris": 1704,
+   "min": [
+    -0.036,
+    0,
+    -0.0399
+   ],
+   "max": [
+    0.6403,
+    0.3314,
+    0.0403
+   ]
+  },
+  "russian_food_cans_01": {
+   "file": "models/russian_food_cans_01.glb",
+   "bytes": 82840,
+   "tris": 1200,
+   "min": [
+    -0.0731,
+    0,
+    -0.0231
+   ],
+   "max": [
+    0.0693,
+    0.0849,
+    0.0231
+   ]
+  },
+  "antique_ceramic_vase_01": {
+   "file": "models/antique_ceramic_vase_01.glb",
+   "bytes": 65260,
+   "tris": 1200,
+   "min": [
+    -0.1275,
+    -0.0001,
+    -0.1275
+   ],
+   "max": [
+    0.1259,
+    0.4394,
+    0.1275
+   ]
+  },
+  "standing_picture_frame_01": {
+   "file": "models/standing_picture_frame_01.glb",
+   "bytes": 56388,
+   "tris": 602,
+   "min": [
+    -0.0616,
+    -0.0005,
+    -0.1002
+   ],
+   "max": [
+    0.0386,
+    0.2491,
+    0.1002
+   ]
+  },
+  "mantel_clock_01": {
+   "file": "models/mantel_clock_01.glb",
+   "bytes": 112016,
+   "tris": 1499,
+   "min": [
+    -0.1709,
+    0.0005,
+    -0.0626
+   ],
+   "max": [
+    0.1709,
+    0.1609,
+    0.0626
+   ]
+  },
+  "Camera_01": {
+   "file": "models/Camera_01.glb",
+   "bytes": 320652,
+   "tris": 3550,
+   "min": [
+    -0.1351,
+    0.0003,
+    -0.0605
+   ],
+   "max": [
+    0.0784,
+    0.0781,
+    0.2023
+   ]
+  },
   "street_lamp_01": {
    "file": "models/street_lamp_01.glb",
    "bytes": 266348,
@@ -995,5 +1190,5 @@
   }
  },
  "hdri": "hdri/cobblestone_street_night_1k.hdr",
- "bytes": 22817738
+ "bytes": 22742063
 }

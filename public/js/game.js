@@ -9,7 +9,7 @@ import { MinionView } from './minion.js';
 import { Avatar, makeViewHands } from './avatar.js';
 import { Post, Debris, FX_LAYER, Rain, VOL_LIGHTS } from './fx.js';
 import { Narrator } from './narration.js';
-import { epicAssets, epicMaterials, epicHeld, releaseEpicGPU } from './epic.js';
+import { epicAssets, epicMaterials, epicHeld, releaseEpicGPU, torchCookie } from './epic.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const _v = new THREE.Vector3(), _d = new THREE.Vector3();
@@ -119,6 +119,9 @@ export class Game {
     const torch = this.torch = new THREE.SpotLight(0xfff0dc, 0, 34, 0.62, 0.9, 1.35);
     torch.position.set(-0.23, -0.15, -0.56); torch.target.position.set(-0.06, -0.06, -6); cam.add(torch, torch.target);
     if (q.torchShadow) { torch.castShadow = true; torch.shadow.mapSize.set(1024, 1024); torch.shadow.camera.near = 0.3; torch.shadow.bias = -0.002; }
+    // Epic: a cooler white, a real reflector pattern (needs the torch's shadow, which Epic has) and less glare
+    this.torchPow = 18;
+    if (q.epic) { torch.color.set(0xe9eeff); torch.map = torchCookie(); torch.angle = 0.56; this.torchPow = 15; }
     this.torchOn = false;
     this.flash = new THREE.PointLight(0xffc080, 0, 14); this.flash.position.set(0.2, -0.1, -0.8); cam.add(this.flash);
 
@@ -619,7 +622,7 @@ export class Game {
     this.flash.intensity = Math.max(0, this.flash.intensity - dt * 600);
     // the torch gutters when it is close
     const t = this.time, gut = this.fear > 0.55 && Math.sin(t * 31) * Math.sin(t * 6.3) > 0.35 - this.fear * 0.5 ? 0.15 : 1;
-    this.torch.intensity += ((this.torchOn && this.alive ? 18 * gut : 0) - this.torch.intensity) * Math.min(1, dt * 24);
+    this.torch.intensity += ((this.torchOn && this.alive ? this.torchPow * gut : 0) - this.torch.intensity) * Math.min(1, dt * 24);
     const hv = this.alive && playing && !this.attract;
     this.hands.update(dt, { show: hv, torch: this.torchOn, gun: this.ammo > 0, recoil: this.recoil, bob: this.player ? this.player.bob : 0, moving: this.player && this.player.moving, sprint: this.player && this.player.sprinting, lit: gut });
     this.hurtFx = Math.max(0, this.hurtFx - dt * 0.9);
@@ -707,16 +710,17 @@ export class Game {
     this.scene.background.copy(this.bg0).lerp(FLASH_SKY, lit * 0.6);
     // the lights: the brightest few, by how much they reach the camera
     const v = this.post.vol.uniforms, k = this.scene.fog.far * 0.08, cp = cam.position, cands = [];
-    const add = (L) => { if (!L || L.intensity <= 0.01) return; const p = L.getWorldPosition(new THREE.Vector3()); cands.push({ L, p, s: L.intensity / (p.distanceToSquared(cp) + 6) }); };
+    const add = (L, w = 1) => { if (!L || L.intensity <= 0.01) return; const p = L.getWorldPosition(new THREE.Vector3()); cands.push({ L, p, w, s: L.intensity * w / (p.distanceToSquared(cp) + 6) }); };
     if (this.world) for (const L of this.world.pool) add(L);
-    if (this.monster.group.visible) { add(this.monster.heartLight); add(this.monster.mouthLight); }
+    // its heart and mouth glow from inside its body: a red smoulder in the fog round it, not a red room
+    if (this.monster.group.visible) { add(this.monster.heartLight, 0.18); add(this.monster.mouthLight, 0.25); }
     add(this.flash);
     cands.sort((a, b) => b.s - a.s);
     for (let i = 0; i < VOL_LIGHTS; i++) {
       const c = cands[i];
       if (!c) { v.lCol.value[i].set(0, 0, 0); continue; }
       v.lPos.value[i].set(c.p.x, c.p.y, c.p.z, c.L.distance || 20);
-      v.lCol.value[i].set(c.L.color.r, c.L.color.g, c.L.color.b).multiplyScalar(c.L.intensity * k);
+      v.lCol.value[i].set(c.L.color.r, c.L.color.g, c.L.color.b).multiplyScalar(c.L.intensity * k * c.w);
     }
     const T = this.torch;
     T.getWorldPosition(v.tPos.value); T.target.getWorldPosition(_d); v.tDir.value.subVectors(_d, v.tPos.value).normalize();
@@ -909,6 +913,7 @@ export class Game {
     for (const t of Object.values(this.T)) if (t && t.dispose) t.dispose();
     for (const m of Object.values(this.M)) if (m && m.dispose) m.dispose();
     if (this.A) releaseEpicGPU();
+    if (this.torch.map) this.torch.map.dispose();
     this.scene.traverse((o) => { if (o.isLight && o.shadow && o.shadow.map) o.shadow.map.dispose(); });
     // the next renderer gets this same WebGL context: hand it back with texture uploads unflipped, or the new
     // renderer's placeholder 3D textures fail to upload
